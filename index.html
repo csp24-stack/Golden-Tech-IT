@@ -105,6 +105,18 @@
           <span id="role-label">Admin Mode</span>
         </button>
 
+        <!-- Live Cloud Sync / Reload Button -->
+        <button id="sync-now-btn" onclick="manualSyncCloud(true)" title="Sync with Cloud / Reload latest data" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 text-xs sm:text-sm font-medium border border-sky-500/30 transition cursor-pointer">
+          <i id="sync-icon" class="fa-solid fa-rotate"></i>
+          <span id="sync-btn-label" class="hidden sm:inline">সিংক</span>
+        </button>
+
+        <!-- Cloud Sync Settings (Admin Only) -->
+        <button id="cloud-settings-btn" onclick="openCloudModal()" title="Connect Google Apps Script / Cloud Sync URL" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
+          <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i>
+          <span id="cloud-btn-label" class="hidden md:inline">ক্লাউড সিংক</span>
+        </button>
+
         <button id="share-btn" onclick="openShareModal()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs sm:text-sm font-medium border border-amber-500/30 transition cursor-pointer">
           <i class="fa-solid fa-link"></i>
           <span id="access-links-label">অ্যাক্সেস লিংক</span>
@@ -786,6 +798,66 @@
     </div>
   </div>
 
+  <!-- 6. Cloud / Google Apps Script Live Sync Modal (Admin Only) -->
+  <div id="cloud-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i>
+          <div>
+            <h3 class="font-bold text-base">লাইভ ক্লাউড / Google Sheet সিংক</h3>
+            <p class="text-[11px] text-slate-400">Admin আপডেট করলে Viewer-রা যাতে সাথে সাথে নতুন রিপোর্ট দেখে</p>
+          </div>
+        </div>
+        <button onclick="closeModal('cloud-modal')" class="text-slate-400 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveCloudConfig(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+          <input id="cloud-endpoint-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            Apps Script-কে <strong>Anyone</strong> অ্যাক্সেসে Deploy করে পাওয়া Web App URL এখানে দিলে Admin-এর পরিবর্তন ক্লাউডে সেভ হবে এবং Viewer-রা অটো-সিংক করে নতুন ডাটা দেখতে পাবে।
+          </p>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+          <input id="cloud-auto-poll-input" type="checkbox" checked class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+          <span>প্রতি ৩০ সেকেন্ডে অটোমেটিক নতুন ডাটা চেক ও সিংক করুন</span>
+        </label>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1.5">
+          <div class="font-bold text-slate-800">Google Apps Script কোড (একবার সেটআপ করলেই হবে):</div>
+          <pre class="bg-slate-900 text-emerald-300 p-2.5 rounded-lg overflow-x-auto text-[10px] leading-relaxed">function doGet() {
+  const p = PropertiesService.getScriptProperties().getProperty('TRACKER_DATA') || '';
+  return ContentService.createTextOutput(p).setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const raw = e && e.postData ? e.postData.contents : '';
+  PropertiesService.getScriptProperties().setProperty('TRACKER_DATA', raw);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <button type="button" onclick="clearCloudConfig()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">
+            কানেকশন মুছুন
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('cloud-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">
+              বাতিল
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
+              সেভ ও সিংক করুন
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Application Logic -->
   <script>
     // =========================================================================
@@ -794,230 +866,18 @@
     const STORAGE_KEY = 'golden_tech_it_sales_tracker_v1';
     const ROLE_STORAGE_KEY = 'golden_tech_it_role_mode_v1';
     const LANG_STORAGE_KEY = 'golden_tech_it_lang_v1';
+    const CLOUD_URL_KEY = 'golden_tech_it_cloud_url_v1';
+    const CLOUD_POLL_KEY = 'golden_tech_it_cloud_poll_v1';
+    const SB_URL_KEY = 'golden_tech_it_supabase_url_v1';
+    const SB_KEY_STORAGE = 'golden_tech_it_supabase_key_v1';
+    const SB_TABLE_KEY = 'golden_tech_it_supabase_table_v1';
+    const SB_ROW_ID_KEY = 'golden_tech_it_supabase_row_id_v1';
 
     const MONTH_NAMES = [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
-    const MONTH_SHORT = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-
-    const I18N = {
-      bn: {
-        langBtn: 'English',
-        portalBadge: 'সেলস ও বোনাস পোর্টাল',
-        subtitle: 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট',
-        accessLinks: 'অ্যাক্সেস লিংক',
-        rulesAndBonus: 'রুলস ও বোনাস',
-        employeesBtn: 'কর্মীগণ',
-        exportCsv: 'CSV এক্সপোর্ট',
-        calendarSelector: 'ক্যালেন্ডার সিলেক্টর',
-        newWeek: 'নতুন সপ্তাহ',
-        viewBannerStrong: 'ভিউ অনলি মোড চালু আছে:',
-        viewBannerText: 'ডাটা এডিট, রুলস পরিবর্তন, কর্মী যোগ/বাদ এবং রিসেট লক করা আছে। আপনি ক্যালেন্ডার, টার্গেট/বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবেন।',
-        calHeading: 'বছর, মাস ও সপ্তাহ ক্যালেন্ডার নেভিগেটর',
-        calSub: 'যেকোনো বছর, মাস ও সপ্তাহ বেছে নিন অথবা পুরনো ডাটা ঠিক রেখে নতুন সপ্তাহ শুরু করুন।',
-        jumpToday: 'বর্তমান সপ্তাহ (Dec 2026)',
-        yearLabel: 'বছর',
-        monthLabel: 'মাস',
-        weekInMonthLabel: 'নির্বাচিত মাসের সপ্তাহ / সামারি',
-        calClickHint: 'যেকোনো দিন বা সপ্তাহে ক্লিক করে সেই সপ্তাহের শিট দেখুন।',
-        savedLocally: 'ব্রাউজারে সেভ হচ্ছে',
-        editDatesBtn: 'তারিখ এডিট',
-        zeroOutBtn: 'জিরো আউট',
-        kpiLeadsTitle: 'মোট লিডস',
-        kpiLeadsUnit: 'মোট লিড',
-        kpiAvgLeads: 'গড় লিড / কর্মী:',
-        kpiSalesTitle: 'একচুয়াল বনাম টার্গেট',
-        kpiSalesTargetSuffix: 'টার্গেট',
-        kpiAchievedTitle: 'টার্গেট অর্জন',
-        kpiQualRate: 'অর্জনের হার:',
-        kpiBonusTitle: 'মোট বোনাস পেআউট',
-        tableTitle: 'কর্মীদের পারফরম্যান্স ও বোনাস শিট',
-        tableDesc: 'নিচে <strong>Leads</strong>, <strong>Actual TU</strong>, অথবা <strong>Actual Others</strong> পরিবর্তন করলে টার্গেট ও বোনাস স্বয়ংক্রিয়ভাবে আপডেট হবে।',
-        achievedLegend: 'Achieved',
-        notAchievedLegend: 'Not Achieved',
-        thEmpName: 'কর্মীর নাম (ID)',
-        thLeads: 'Leads Assigned',
-        thTargetTU: 'Target TU',
-        thTargetOthers: 'Target Others',
-        thTotalTarget: 'Total Target',
-        thActualTU: 'Actual TU',
-        thActualOthers: 'Actual Others',
-        thTotalActual: 'Total Actual',
-        thStatusInsight: 'Status & Insight',
-        thExtraTU: 'Extra TU',
-        thExtraOthers: 'Extra Others',
-        thBaseBonus: 'Base Bonus',
-        thExtraBonus: 'Extra Bonus',
-        thTotalBonus: 'Total Bonus',
-        chartTitle: 'কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস',
-        chartSub: 'মোট টার্গেটের সাথে একচুয়াল TU এবং Others সেলসের তুলনা',
-        rulesCardTitle: 'বোনাস ও সমন্বয় নিয়মাবলি',
-        rulesCardIntro: 'বোনাস পেতে প্রতিটি কর্মীকে উভয় ক্যাটাগরির টার্গেট পূরণ করতে হবে। TransUnion (TU) ঘাটতি হলে অতিরিক্ত Others সেলস দিয়ে সমন্বয় করা যাবে:',
-        exCardTitle: 'উদাহরণ (সমন্বয়)',
-        exCardBody: 'Target TU যদি <strong>6.0</strong> হয় (Actual <strong>5.0</strong> &rarr; ঘাটতি 1.0) এবং Target Others হয় <strong>9.0</strong>, তবে 1.0 TU ঘাটতি পূরণ করতে কর্মীর <strong>1.5</strong> টি অতিরিক্ত Others (মোট 10.5) লাগবে যাতে <strong>500 BDT</strong> বেস বোনাস পাওয়া যায়।',
-        monthlyEmpTitle: 'কর্মীভিত্তিক মাসিক সামারি',
-        monthlyEmpDesc: 'এই মাসের সব সপ্তাহের মোট লিড, সেলস, অর্জিত টার্গেট এবং বোনাসের হিসাব।',
-        multiWeekPill: 'মাসিক সমন্বয়',
-        mThWeeksAchieved: 'Weeks Achieved',
-        monthlyWeeksTitle: 'সপ্তাহভিত্তিক পারফরম্যান্স ব্রেকডাউন',
-        monthlyWeeksDesc: 'বিস্তারিত শিট দেখতে যেকোনো সপ্তাহের সারিতে ক্লিক করুন',
-        mWThPeriod: 'Week Period',
-        mWThLeads: 'Leads',
-        mWThTarget: 'Target',
-        mWThActTU: 'Actual TU',
-        mWThActOthers: 'Actual Others',
-        mWThAchieved: 'Achieved',
-        mWThBonus: 'Bonus Payout',
-        monthlyChartTitle: 'মাসিক বোনাস বণ্টন',
-        monthlyChartSub: 'সব সপ্তাহ মিলিয়ে কর্মীপ্রতি মোট BDT বোনাস',
-        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker',
-        rulesModalTitle: 'টার্গেট রেশিও ও বোনাস রুলস',
-        ruleTuPctLabel: 'TransUnion (TU) Target (%)',
-        ruleOthersPctLabel: 'Others Target (%)',
-        ruleSubRatioLabel: 'TU Deficit Substitution Ratio',
-        ruleSubRatioHint: '১টি TU ঘাটতির জন্য প্রয়োজনীয় অতিরিক্ত Others',
-        ruleBaseBonusLabel: 'Base Bonus (BDT)',
-        ruleExtraTuLabel: 'Extra TU Sale Rate (BDT)',
-        ruleExtraOthersLabel: 'Extra Others Sale Rate (BDT)',
-        restoreDefaultRulesBtn: 'ডিফল্ট রুলস ফিরিয়ে আনুন',
-        cancelBtn: 'বাতিল',
-        saveRecalcBtn: 'সেভ ও হিসাব করুন',
-        empModalTitle: 'কর্মী তালিকা পরিচালনা',
-        newEmpNamePh: 'কর্মীর পূর্ণ নাম (যেমন: Sajib Barua)',
-        newEmpIdPh: 'ID (যেমন: 119)',
-        addEmpBtn: 'কর্মী যোগ',
-        doneBtn: 'সম্পন্ন',
-        editWeekModalTitle: 'সপ্তাহের নাম ও তারিখ পরিবর্তন',
-        editWeekNameLabel: 'সপ্তাহের নাম',
-        editWeekDatesLabel: 'তারিখের পরিসীমা',
-        saveChangesBtn: 'পরিবর্তন সেভ করুন',
-        resetModalTitle: 'Google Sheet ডিফল্টে রিসেট করবেন?',
-        resetModalDesc: 'এতে ৬ জন কর্মী, ডিসেম্বর ২০২৬-এর সপ্তাহ এবং ডিফল্ট বোনাস রুলস পুনরুদ্ধার হবে।',
-        confirmResetBtn: 'হ্যাঁ, রিসেট করুন',
-        shareModalTitle: 'অ্যাডমিন ও ভিউ অনলি অ্যাক্সেস লিংক',
-        shareModalSub: 'টিমের জন্য রিড-অনলি লিংক শেয়ার করুন বা অ্যাডমিন লিংক সংরক্ষণ করুন',
-        currentRoleLabel: 'বর্তমান সেশন রোল',
-        viewLinkTitle: 'ভিউ অনলি লিংক (শুধুমাত্র দেখার জন্য)',
-        safeToShareBadge: 'শেয়ারযোগ্য',
-        viewLinkDesc: 'এই লিংক দিয়ে কেউ ঢুকলে ক্যালেন্ডার, টার্গেট ও বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবে — কিন্তু ডাটা এডিট বা রুলস পরিবর্তন করতে পারবে না।',
-        adminLinkTitle: 'অ্যাডমিন লিংক (সম্পূর্ণ এডিট অ্যাক্সেস)',
-        restrictedBadge: 'সংরক্ষিত',
-        adminLinkDesc: 'এই লিংক থেকে লিড ও সেলস এডিট, কর্মী যোগ/বাদ, বোনাস রুলস পরিবর্তন এবং নতুন সপ্তাহ তৈরি করা যাবে।',
-        copyBtn: 'কপি',
-        includePeriodCheck: 'লিংকের সাথে বর্তমানে নির্বাচিত সপ্তাহ/পিরিয়ড যুক্ত রাখুন',
-        closeBtn: 'বন্ধ করুন'
-      },
-      en: {
-        langBtn: 'বাংলা',
-        portalBadge: 'Sales & Bonus Portal',
-        subtitle: 'Weekly Target Calculation & Incentive Management',
-        accessLinks: 'Access Links',
-        rulesAndBonus: 'Rules & Bonus',
-        employeesBtn: 'Employees',
-        exportCsv: 'Export CSV',
-        calendarSelector: 'Calendar Selector',
-        newWeek: 'New Week',
-        viewBannerStrong: 'View Only Mode Active:',
-        viewBannerText: 'Data editing, rule updates, employee changes, and period resets are locked. You can browse calendars, inspect targets/bonuses, and export CSVs.',
-        calHeading: 'Year, Month & Week Calendar Navigator',
-        calSub: 'Select any Year, Month, and Week to jump between periods or initialize new reporting weeks without losing history.',
-        jumpToday: 'Jump to Today (Dec 2026)',
-        yearLabel: 'Year',
-        monthLabel: 'Month',
-        weekInMonthLabel: 'Week / View in Selected Month',
-        calClickHint: 'Click any day or week row to select and load that week\'s sheet.',
-        savedLocally: 'Saved locally',
-        editDatesBtn: 'Edit Week Dates',
-        zeroOutBtn: 'Zero Out Week',
-        kpiLeadsTitle: 'Leads Assigned',
-        kpiLeadsUnit: 'total leads',
-        kpiAvgLeads: 'Avg per employee:',
-        kpiSalesTitle: 'Actual vs Target Sales',
-        kpiSalesTargetSuffix: 'target',
-        kpiAchievedTitle: 'Targets Achieved',
-        kpiQualRate: 'Qualification rate:',
-        kpiBonusTitle: 'Total Bonus Payout',
-        tableTitle: 'Employee Performance & Bonus Sheet',
-        tableDesc: 'Edit <strong>Leads</strong>, <strong>Actual TU</strong>, or <strong>Actual Others</strong> directly below — targets & bonuses update automatically.',
-        achievedLegend: 'Achieved',
-        notAchievedLegend: 'Not Achieved',
-        thEmpName: 'Employee Name (ID)',
-        thLeads: 'Leads Assigned',
-        thTargetTU: 'Target TU',
-        thTargetOthers: 'Target Others',
-        thTotalTarget: 'Total Target',
-        thActualTU: 'Actual TU',
-        thActualOthers: 'Actual Others',
-        thTotalActual: 'Total Actual',
-        thStatusInsight: 'Target Status & Insight',
-        thExtraTU: 'Extra TU',
-        thExtraOthers: 'Extra Others',
-        thBaseBonus: 'Base Bonus',
-        thExtraBonus: 'Extra Bonus',
-        thTotalBonus: 'Total Bonus',
-        chartTitle: 'Target vs. Actual Sales by Employee',
-        chartSub: 'Comparison of required total target against actual TU & Others sales',
-        rulesCardTitle: 'Bonus & Substitution Rules',
-        rulesCardIntro: 'Every employee must achieve both category targets to unlock bonuses. If TransUnion (TU) falls short, surplus Others sales can cover the gap:',
-        exCardTitle: 'Example (Substitution)',
-        exCardBody: 'If Target TU is <strong>6.0</strong> (Actual <strong>5.0</strong> &rarr; deficit 1.0) and Target Others is <strong>9.0</strong>, the employee needs <strong>1.5</strong> extra Others (10.5 total) to cover the 1.0 TU deficit and still earn the <strong>500 BDT</strong> base bonus.',
-        monthlyEmpTitle: 'Employee-Wise Consolidated Monthly Summary',
-        monthlyEmpDesc: 'Aggregated leads, sales, targets achieved, and total bonus earned across all weeks in this cycle.',
-        multiWeekPill: 'Multi-Week Rollup',
-        mThWeeksAchieved: 'Weeks Achieved',
-        monthlyWeeksTitle: 'Week-by-Week Performance Breakdown',
-        monthlyWeeksDesc: 'Click any week row to jump directly into its detailed sheet',
-        mWThPeriod: 'Week Period',
-        mWThLeads: 'Leads',
-        mWThTarget: 'Target',
-        mWThActTU: 'Actual TU',
-        mWThActOthers: 'Actual Others',
-        mWThAchieved: 'Achieved',
-        mWThBonus: 'Bonus Payout',
-        monthlyChartTitle: 'Monthly Bonus Distribution',
-        monthlyChartSub: 'Total BDT earned per employee across all weeks',
-        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker',
-        rulesModalTitle: 'Target Ratios & Bonus Rules',
-        ruleTuPctLabel: 'TransUnion (TU) Target (%)',
-        ruleOthersPctLabel: 'Others Target (%)',
-        ruleSubRatioLabel: 'TU Deficit Substitution Ratio',
-        ruleSubRatioHint: 'Excess Others needed per 1 missing TU',
-        ruleBaseBonusLabel: 'Base Bonus (BDT)',
-        ruleExtraTuLabel: 'Extra TU Sale Rate (BDT)',
-        ruleExtraOthersLabel: 'Extra Others Sale Rate (BDT)',
-        restoreDefaultRulesBtn: 'Restore Default Rules',
-        cancelBtn: 'Cancel',
-        saveRecalcBtn: 'Save & Recalculate',
-        empModalTitle: 'Manage Employees',
-        newEmpNamePh: 'Employee Full Name (e.g., Sajib Barua)',
-        newEmpIdPh: 'ID (e.g., 119)',
-        addEmpBtn: 'Add Employee',
-        doneBtn: 'Done',
-        editWeekModalTitle: 'Edit Week Title & Date Range',
-        editWeekNameLabel: 'Week Label',
-        editWeekDatesLabel: 'Date Range',
-        saveChangesBtn: 'Save Changes',
-        resetModalTitle: 'Reset to Google Sheet Defaults?',
-        resetModalDesc: 'This will restore the original 6 employees, December 2026 weeks, and default bonus rules.',
-        confirmResetBtn: 'Yes, Restore Defaults',
-        shareModalTitle: 'Admin & View Only Access Links',
-        shareModalSub: 'Share read-only links with staff or keep your full-access admin link',
-        currentRoleLabel: 'Current Session Role',
-        viewLinkTitle: 'View Only Link (Read-Only)',
-        safeToShareBadge: 'Safe to Share',
-        viewLinkDesc: 'Viewers can browse Year/Month/Week calendars, check targets & bonuses, and export CSVs — but cannot edit sales, change bonus rules, or add/remove employees.',
-        adminLinkTitle: 'Admin Link (Full Edit Access)',
-        restrictedBadge: 'Restricted',
-        adminLinkDesc: 'Grants full permission to edit leads & sales, add/remove employees, adjust bonus percentages/rates, and create or reset reporting weeks.',
-        copyBtn: 'Copy',
-        includePeriodCheck: 'Include currently selected week/period in generated links',
-        closeBtn: 'Close'
-      }
-    };
+    const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     const DEFAULT_RULES = {
       tuPercent: 4.0,
@@ -1037,6 +897,22 @@
       { uid: 'ag_118', name: 'Paimra Marma popy', empId: '118' }
     ];
 
+    let cloudSyncUrl = '';
+    let cloudAutoPoll = true;
+    let cloudPollTimer = null;
+
+    let supabaseUrl = '';
+    let supabaseAnonKey = '';
+    let supabaseTable = 'sales_tracker_state';
+    let supabaseRowId = 'golden_tech_it_main';
+
+    let salesChartInstance = null;
+    let monthlyBonusChartInstance = null;
+    let currentLang = 'bn';
+    let currentRole = 'admin';
+    let calYear = 2026;
+    let calMonth = 11; // December (0-indexed)
+
     const DEFAULT_WEEKS = [
       {
         id: 'dec_w1',
@@ -1047,8 +923,8 @@
           ag_113: { leads: 162, actualTU: 4, actualOthers: 11 },
           ag_115: { leads: 135, actualTU: 4, actualOthers: 9 },
           ag_116: { leads: 150, actualTU: 7, actualOthers: 7 },
-          ag_117: { leads: 81,  actualTU: 1, actualOthers: 6 },
-          ag_118: { leads: 97,  actualTU: 1, actualOthers: 4 }
+          ag_117: { leads: 81, actualTU: 1, actualOthers: 6 },
+          ag_118: { leads: 97, actualTU: 1, actualOthers: 4 }
         }
       },
       {
@@ -1092,56 +968,138 @@
       }
     ];
 
-    // Application State
-    let state = {
-      rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
-      agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
-      weeks: JSON.parse(JSON.stringify(DEFAULT_WEEKS)),
-      activeTab: 'dec_w2',
-      calendarCollapsed: false
+    const I18N = {
+      bn: {
+        portalBadge: 'সেলস ও বোনাস পোর্টাল',
+        headerSubtitle: 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট',
+        langSwitchLabel: 'English',
+        syncBtnLabel: 'সিংক',
+        cloudBtnLabel: 'ক্লাউড সিংক',
+        accessLinks: 'অ্যাক্সেস লিংক',
+        rulesBtn: 'রুলস ও বোনাস',
+        employeesBtn: 'কর্মীগণ',
+        exportCsv: 'CSV এক্সপোর্ট',
+        calSelector: 'ক্যালেন্ডার সিলেক্টর',
+        newWeek: 'নতুন সপ্তাহ',
+        viewBannerStrong: 'ভিউ অনলি মোড চালু আছে:',
+        viewBannerText: 'ডাটা এডিট, রুলস পরিবর্তন, কর্মী যোগ/বাদ এবং রিসেট লক করা আছে। আপনি ক্যালেন্ডার, টার্গেট/বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবেন।',
+        calHeading: 'বছর, মাস ও সপ্তাহ ক্যালেন্ডার নেভিগেটর',
+        calSub: 'যেকোনো বছর, মাস ও সপ্তাহ বেছে নিন অথবা পুরনো ডাটা ঠিক রেখে নতুন সপ্তাহ শুরু করুন।',
+        jumpToday: 'বর্তমান সপ্তাহ (Dec 2026)',
+        calYearLabel: 'বছর',
+        calMonthLabel: 'মাস',
+        calWeekLabel: 'নির্বাচিত মাসের সপ্তাহ / সামারি',
+        calClickHint: 'যেকোনো দিন বা সপ্তাহে ক্লিক করে সেই সপ্তাহের শিট দেখুন।',
+        savedLocally: 'ব্রাউজারে সেভ হচ্ছে',
+        editDates: 'তারিখ এডিট',
+        zeroOut: 'জিরো আউট',
+        kpiLeadsTitle: 'মোট লিডস',
+        kpiLeadsUnit: 'মোট লিড',
+        kpiAvgLeadsLabel: 'গড় লিড / কর্মী:',
+        kpiSalesTitle: 'একচুয়াল বনাম টার্গেট',
+        kpiSalesTargetSuffix: 'টার্গেট',
+        kpiAchievedTitle: 'টার্গেট অর্জন',
+        kpiQualRateLabel: 'অর্জনের হার:',
+        kpiBonusTitle: 'মোট বোনাস পেআউট',
+        weeklyTableTitle: 'কর্মীদের পারফরম্যান্স ও বোনাস শিট',
+        weeklyTableDesc: 'নিচে <strong>Leads</strong>, <strong>Actual TU</strong>, অথবা <strong>Actual Others</strong> পরিবর্তন করলে টার্গেট ও বোনাস স্বয়ংক্রিয়ভাবে আপডেট হবে।',
+        thEmpName: 'কর্মীর নাম (ID)',
+        weeklyChartTitle: 'কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস',
+        weeklyChartSub: 'মোট টার্গেটের সাথে একচুয়াল TU এবং Others সেলসের তুলনা',
+        rulesCardTitle: 'বোনাস ও সমন্বয় নিয়মাবলি',
+        rulesCardIntro: 'বোনাস পেতে প্রতিটি কর্মীকে উভয় ক্যাটাগরির টার্গেট পূরণ করতে হবে। TransUnion (TU) ঘাটতি হলে অতিরিক্ত Others সেলস দিয়ে সমন্বয় করা যাবে:',
+        exCardTitle: '<i class="fa-solid fa-lightbulb text-amber-500"></i> উদাহরণ (সমন্বয়)',
+        exCardBody: 'Target TU যদি <strong>6.0</strong> হয় (Actual <strong>5.0</strong> &rarr; ঘাটতি 1.0) এবং Target Others হয় <strong>9.0</strong>, তবে 1.0 TU ঘাটতি পূরণ করতে কর্মীর <strong>1.5</strong> টি অতিরিক্ত Others (মোট 10.5) লাগবে যাতে <strong>500 BDT</strong> বেস বোনাস পাওয়া যায়।',
+        monthlyEmpTitle: 'কর্মীভিত্তিক মাসিক সামারি',
+        monthlyEmpDesc: 'এই মাসের সব সপ্তাহের মোট লিড, সেলস, অর্জিত টার্গেট এবং বোনাসের হিসাব।',
+        monthlyWeeksTitle: 'সপ্তাহভিত্তিক পারফরম্যান্স ব্রেকডাউন',
+        monthlyWeeksDesc: 'বিস্তারিত শিট দেখতে যেকোনো সপ্তাহের সারিতে ক্লিক করুন',
+        monthlyChartTitle: 'মাসিক বোনাস বণ্টন',
+        monthlyChartSub: 'সব সপ্তাহ মিলিয়ে কর্মীপ্রতি মোট BDT বোনাস',
+        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker'
+      },
+      en: {
+        portalBadge: 'Sales & Bonus Portal',
+        headerSubtitle: 'Weekly Sales Target & Bonus Management',
+        langSwitchLabel: 'বাংলা',
+        syncBtnLabel: 'Sync',
+        cloudBtnLabel: 'Cloud Sync',
+        accessLinks: 'Access Links',
+        rulesBtn: 'Rules & Bonus',
+        employeesBtn: 'Employees',
+        exportCsv: 'Export CSV',
+        calSelector: 'Calendar Selector',
+        newWeek: 'New Week',
+        viewBannerStrong: 'View Only Mode Active:',
+        viewBannerText: 'Editing, rule updates, employee changes, and reset actions are locked. You can browse periods, inspect targets/bonuses, and export CSV.',
+        calHeading: 'Year, Month & Week Calendar Navigator',
+        calSub: 'Select any year, month, and week or start a new reporting week while keeping historical records intact.',
+        jumpToday: 'Current Week (Dec 2026)',
+        calYearLabel: 'Year',
+        calMonthLabel: 'Month',
+        calWeekLabel: 'Selected Month Weeks / Summary',
+        calClickHint: 'Click any date or week pill to inspect that weekly sheet.',
+        savedLocally: 'Saved locally',
+        editDates: 'Edit Dates',
+        zeroOut: 'Zero Out',
+        kpiLeadsTitle: 'Total Leads',
+        kpiLeadsUnit: 'assigned',
+        kpiAvgLeadsLabel: 'Avg Leads / Employee:',
+        kpiSalesTitle: 'Actual vs Target Sales',
+        kpiSalesTargetSuffix: 'target',
+        kpiAchievedTitle: 'Targets Achieved',
+        kpiQualRateLabel: 'Qualification Rate:',
+        kpiBonusTitle: 'Total Bonus Payout',
+        weeklyTableTitle: 'Employee Performance & Bonus Sheet',
+        weeklyTableDesc: 'Edit <strong>Leads</strong>, <strong>Actual TU</strong>, or <strong>Actual Others</strong> directly below — targets &amp; bonuses update automatically.',
+        thEmpName: 'Employee Name (ID)',
+        weeklyChartTitle: 'Employee Target vs. Actual Sales',
+        weeklyChartSub: 'Comparison of Total Target against Actual TU and Others sales',
+        rulesCardTitle: 'Bonus & Substitution Rules',
+        rulesCardIntro: 'To earn bonus payouts, employees must clear combined targets. TransUnion (TU) shortfalls can be offset using excess Others sales:',
+        exCardTitle: '<i class="fa-solid fa-lightbulb text-amber-500"></i> Example (Substitution)',
+        exCardBody: 'If Target TU is <strong>6.0</strong> (Actual <strong>5.0</strong> &rarr; 1.0 short) and Target Others is <strong>9.0</strong>, the employee needs <strong>1.5</strong> extra Others (10.5 total) to cover the 1.0 TU deficit and unlock the <strong>500 BDT</strong> base bonus.',
+        monthlyEmpTitle: 'Employee-wise Monthly Summary',
+        monthlyEmpDesc: 'Consolidated leads, sales, targets achieved, and bonuses across all weeks in the selected month.',
+        monthlyWeeksTitle: 'Week-by-Week Performance Breakdown',
+        monthlyWeeksDesc: 'Click any week row to open its detailed sheet',
+        monthlyChartTitle: 'Monthly Bonus Distribution',
+        monthlyChartSub: 'Total BDT bonus per employee across all weeks',
+        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker'
+      }
     };
 
-    let currentRole = 'admin'; // 'admin' | 'view'
-    let currentLang = 'bn'; // 'bn' | 'en'
-    let calYear = 2026;
-    let calMonth = 11; // 0-indexed (11 = December)
-
-    let salesChartInstance = null;
-    let monthlyBonusChartInstance = null;
-
     function t(key) {
-      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || '';
     }
 
     function detectInitialLanguage() {
       try {
-        const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-        if (savedLang === 'bn' || savedLang === 'en') {
-          currentLang = savedLang;
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        if (saved === 'en' || saved === 'bn') {
+          currentLang = saved;
+        } else {
+          currentLang = 'bn';
         }
-        document.documentElement.lang = currentLang;
       } catch (err) {
         currentLang = 'bn';
       }
+      document.documentElement.lang = currentLang === 'bn' ? 'bn' : 'en';
     }
 
     function toggleLanguage() {
       currentLang = currentLang === 'bn' ? 'en' : 'bn';
       try {
         localStorage.setItem(LANG_STORAGE_KEY, currentLang);
-        document.documentElement.lang = currentLang;
       } catch (err) {
-        // Ignore storage error
+        // Ignore storage errors
       }
+      document.documentElement.lang = currentLang === 'bn' ? 'bn' : 'en';
       applyStaticTranslations();
       renderAll();
-      showToast(currentLang === 'bn' ? 'বাংলা ভাষা চালু করা হয়েছে' : 'Switched to English');
     }
 
     function applyStaticTranslations() {
-      const langLabel = document.getElementById('lang-label');
-      if (langLabel) langLabel.textContent = t('langBtn');
-
       const setText = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
@@ -1150,250 +1108,58 @@
         const el = document.getElementById(id);
         if (el) el.innerHTML = val;
       };
-      const setPh = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.placeholder = val;
-      };
 
       setText('portal-badge', t('portalBadge'));
-      setText('header-subtitle', t('subtitle'));
+      setText('header-subtitle', t('headerSubtitle'));
+      setText('lang-label', t('langSwitchLabel'));
+      setText('sync-btn-label', t('syncBtnLabel'));
+      setText('cloud-btn-label', isCloudEnabled() ? (currentLang === 'bn' ? 'ক্লাউড চালু' : 'Cloud On') : t('cloudBtnLabel'));
       setText('access-links-label', t('accessLinks'));
-      setText('rules-btn-label', t('rulesAndBonus'));
+      setText('rules-btn-label', t('rulesBtn'));
       setText('employees-btn-label', t('employeesBtn'));
       setText('export-csv-label', t('exportCsv'));
-      setText('cal-selector-label', t('calendarSelector'));
+      setText('cal-selector-label', t('calSelector'));
       setText('new-week-label', t('newWeek'));
       setText('view-banner-strong', t('viewBannerStrong'));
       setText('view-banner-text', t('viewBannerText'));
-
       setText('cal-heading', t('calHeading'));
       setText('cal-sub', t('calSub'));
       setText('jump-today-label', t('jumpToday'));
-      setText('cal-year-label', t('yearLabel'));
-      setText('cal-month-label', t('monthLabel'));
-      setText('cal-week-label', t('weekInMonthLabel'));
+      setText('cal-year-label', t('calYearLabel'));
+      setText('cal-month-label', t('calMonthLabel'));
+      setText('cal-week-label', t('calWeekLabel'));
       setText('cal-click-hint', t('calClickHint'));
-      setText('autosave-badge-text', t('savedLocally'));
-      setText('edit-dates-label', t('editDatesBtn'));
-      setText('zero-out-label', t('zeroOutBtn'));
-
+      setText('autosave-badge-text', isCloudEnabled()
+        ? (currentLang === 'bn' ? 'ক্লাউড সিংক সক্রিয়' : 'Cloud synced')
+        : t('savedLocally'));
+      setText('edit-dates-label', t('editDates'));
+      setText('zero-out-label', t('zeroOut'));
       setText('kpi-leads-title', t('kpiLeadsTitle'));
       setText('kpi-leads-unit', t('kpiLeadsUnit'));
-      setText('kpi-avg-leads-label', t('kpiAvgLeads'));
+      setText('kpi-avg-leads-label', t('kpiAvgLeadsLabel'));
       setText('kpi-sales-title', t('kpiSalesTitle'));
       setText('kpi-sales-target-suffix', t('kpiSalesTargetSuffix'));
       setText('kpi-achieved-title', t('kpiAchievedTitle'));
-      setText('kpi-qual-rate-label', t('kpiQualRate'));
+      setText('kpi-qual-rate-label', t('kpiQualRateLabel'));
       setText('kpi-bonus-title', t('kpiBonusTitle'));
-
-      setText('weekly-table-title', t('tableTitle'));
-      setHtml('weekly-table-desc', t('tableDesc'));
-      setText('legend-achieved', t('achievedLegend'));
-      setText('legend-not-achieved', t('notAchievedLegend'));
+      setText('weekly-table-title', t('weeklyTableTitle'));
+      setHtml('weekly-table-desc', t('weeklyTableDesc'));
       setText('th-emp-name', t('thEmpName'));
-      setText('th-leads', t('thLeads'));
-      setText('th-target-tu', t('thTargetTU'));
-      setText('th-target-others', t('thTargetOthers'));
-      setText('th-total-target', t('thTotalTarget'));
-      setText('th-actual-tu', t('thActualTU'));
-      setText('th-actual-others', t('thActualOthers'));
-      setText('th-total-actual', t('thTotalActual'));
-      setText('th-status-insight', t('thStatusInsight'));
-      setText('th-extra-tu', t('thExtraTU'));
-      setText('th-extra-others', t('thExtraOthers'));
-      setText('th-base-bonus', t('thBaseBonus'));
-      setText('th-extra-bonus', t('thExtraBonus'));
-      setText('th-total-bonus', t('thTotalBonus'));
-      setText('weekly-chart-title', t('chartTitle'));
-      setText('weekly-chart-sub', t('chartSub'));
+      setText('weekly-chart-title', t('weeklyChartTitle'));
+      setText('weekly-chart-sub', t('weeklyChartSub'));
       setText('rules-card-title', t('rulesCardTitle'));
       setText('rules-card-intro', t('rulesCardIntro'));
-      setText('ex-card-title', t('exCardTitle'));
+      setHtml('ex-card-title', t('exCardTitle'));
       setHtml('ex-card-body', t('exCardBody'));
-
       setText('monthly-emp-title', t('monthlyEmpTitle'));
       setText('monthly-emp-desc', t('monthlyEmpDesc'));
-      setText('multi-week-pill', t('multiWeekPill'));
-      setText('m-th-weeks-achieved', t('mThWeeksAchieved'));
       setText('monthly-weeks-title', t('monthlyWeeksTitle'));
       setText('monthly-weeks-desc', t('monthlyWeeksDesc'));
-      setText('m-wth-period', t('mWThPeriod'));
-      setText('m-wth-leads', t('mWThLeads'));
-      setText('m-wth-target', t('mWThTarget'));
-      setText('m-wth-act-tu', t('mWThActTU'));
-      setText('m-wth-act-others', t('mWThActOthers'));
-      setText('m-wth-achieved', t('mWThAchieved'));
-      setText('m-wth-bonus', t('mWThBonus'));
       setText('monthly-chart-title', t('monthlyChartTitle'));
       setText('monthly-chart-sub', t('monthlyChartSub'));
-
       setHtml('footer-left', t('footerLeft'));
-
-      setText('rules-modal-title', t('rulesModalTitle'));
-      setText('rule-tu-pct-label', t('ruleTuPctLabel'));
-      setText('rule-others-pct-label', t('ruleOthersPctLabel'));
-      setText('rule-sub-ratio-label', t('ruleSubRatioLabel'));
-      setText('rule-sub-ratio-hint', t('ruleSubRatioHint'));
-      setText('rule-base-bonus-label', t('ruleBaseBonusLabel'));
-      setText('rule-extra-tu-label', t('ruleExtraTuLabel'));
-      setText('rule-extra-others-label', t('ruleExtraOthersLabel'));
-      setText('restore-default-rules-btn', t('restoreDefaultRulesBtn'));
-      setText('rules-cancel-btn', t('cancelBtn'));
-      setText('save-recalc-btn', t('saveRecalcBtn'));
-
-      setText('emp-modal-title', t('empModalTitle'));
-      setPh('new-agent-name', t('newEmpNamePh'));
-      setPh('new-agent-id', t('newEmpIdPh'));
-      setText('add-emp-btn-label', t('addEmpBtn'));
-      setText('emp-done-btn', t('doneBtn'));
-
-      setText('edit-week-modal-title', t('editWeekModalTitle'));
-      setText('edit-week-name-label', t('editWeekNameLabel'));
-      setText('edit-week-dates-label', t('editWeekDatesLabel'));
-      setText('edit-week-cancel-btn', t('cancelBtn'));
-      setText('save-week-changes-btn', t('saveChangesBtn'));
-
-      setText('reset-modal-title', t('resetModalTitle'));
-      setText('reset-modal-desc', t('resetModalDesc'));
-      setText('reset-cancel-btn', t('cancelBtn'));
-      setText('confirm-reset-btn', t('confirmResetBtn'));
-
-      setText('share-modal-title', t('shareModalTitle'));
-      setText('share-modal-sub', t('shareModalSub'));
-      setText('current-role-label', t('currentRoleLabel'));
-      setText('view-link-title', t('viewLinkTitle'));
-      setText('safe-to-share-badge', t('safeToShareBadge'));
-      setHtml('view-link-desc', t('viewLinkDesc'));
-      setText('admin-link-title', t('adminLinkTitle'));
-      setText('restricted-badge', t('restrictedBadge'));
-      setHtml('admin-link-desc', t('adminLinkDesc'));
-      setText('copy-view-link-label', t('copyBtn'));
-      setText('copy-admin-link-label', t('copyBtn'));
-      setText('include-period-label', t('includePeriodCheck'));
-      setText('share-close-btn', t('closeBtn'));
     }
 
-    function getDefaultActiveWeekId() {
-      const now = new Date();
-      for (const wk of state.weeks) {
-        if (!wk.dates || !wk.dates.includes('-')) continue;
-        const parts = wk.dates.split('-');
-        const sParts = parts[0].trim().split(/\s+/);
-        const eParts = parts[1].trim().split(/\s+/);
-        if (sParts.length === 3 && eParts.length === 3) {
-          const sMon = MONTH_SHORT.findIndex(m => m.toLowerCase() === sParts[1].toLowerCase());
-          const eMon = MONTH_SHORT.findIndex(m => m.toLowerCase() === eParts[1].toLowerCase());
-          if (sMon >= 0 && eMon >= 0) {
-            const startDate = new Date(parseInt(sParts[2], 10), sMon, parseInt(sParts[0], 10), 0, 0, 0, 0);
-            const endDate = new Date(parseInt(eParts[2], 10), eMon, parseInt(eParts[0], 10), 23, 59, 59, 999);
-            if (now >= startDate && now <= endDate) {
-              return wk.id;
-            }
-          }
-        }
-      }
-      if (state.weeks.some(w => w.id === 'dec_w2')) return 'dec_w2';
-      return state.weeks[0]?.id || 'dec_w1';
-    }
-
-    // =========================================================================
-    // 2. CORE CALCULATION ENGINE
-    // =========================================================================
-    function calculateAgentMetrics(record, rules) {
-      const EPSILON = 1e-9;
-      const leads = Math.max(0, Number(record?.leads) || 0);
-      const actualTU = Math.max(0, Number(record?.actualTU) || 0);
-      const actualOthers = Math.max(0, Number(record?.actualOthers) || 0);
-
-      const targetTU = leads * (rules.tuPercent / 100);
-      const targetOthers = leads * (rules.othersPercent / 100);
-      const totalTarget = targetTU + targetOthers;
-      const totalActual = actualTU + actualOthers;
-
-      const tuDeficit = Math.max(0, targetTU - actualTU);
-      const excessOthersRaw = Math.max(0, actualOthers - targetOthers);
-      const othersNeededForDeficit = tuDeficit * rules.substitutionRatio;
-
-      const effectiveTU = actualTU + (excessOthersRaw / rules.substitutionRatio);
-      const achieved =
-        leads > 0 &&
-        (actualOthers + EPSILON >= targetOthers) &&
-        (effectiveTU + EPSILON >= targetTU);
-
-      let extraTU = 0;
-      let extraOthers = 0;
-      let baseBonus = 0;
-      let extraBonus = 0;
-      let totalBonus = 0;
-
-      if (achieved) {
-        baseBonus = rules.baseBonus;
-        extraTU = Math.max(0, actualTU - targetTU);
-        extraOthers = Math.max(0, excessOthersRaw - othersNeededForDeficit);
-        extraBonus = (extraTU * rules.extraTuRate) + (extraOthers * rules.extraOthersRate);
-        totalBonus = baseBonus + extraBonus;
-      }
-
-      let insight = '';
-      let insightType = 'neutral';
-
-      if (leads === 0) {
-        insight = 'No leads assigned yet';
-        insightType = 'empty';
-      } else if (achieved) {
-        if (tuDeficit > EPSILON) {
-          insight = `Covered ${fmt(tuDeficit)} TU gap using ${fmt(othersNeededForDeficit)} Others`;
-          insightType = 'sub';
-        } else {
-          insight = 'All targets met directly';
-          insightType = 'success';
-        }
-      } else {
-        const missingOthers = Math.max(0, targetOthers - actualOthers);
-        const remainingTUGap = Math.max(0, targetTU - effectiveTU);
-        const parts = [];
-        if (missingOthers > EPSILON) parts.push(`${fmt(missingOthers)} Others`);
-        if (remainingTUGap > EPSILON) {
-          const altOthers = remainingTUGap * rules.substitutionRatio;
-          parts.push(`${fmt(remainingTUGap)} TU (or ${fmt(altOthers)} Others)`);
-        }
-        insight = `Short by ${parts.join(' & ')}`;
-        insightType = 'miss';
-      }
-
-      return {
-        leads,
-        targetTU,
-        targetOthers,
-        totalTarget,
-        actualTU,
-        actualOthers,
-        totalActual,
-        tuDeficit,
-        othersNeededForDeficit,
-        achieved,
-        extraTU,
-        extraOthers,
-        baseBonus,
-        extraBonus,
-        totalBonus,
-        insight,
-        insightType
-      };
-    }
-
-    function fmt(num, maxDecimals = 2) {
-      if (Math.abs(num) < 1e-9) return '0';
-      return Number(num.toFixed(maxDecimals)).toString();
-    }
-
-    function fmtMoney(num) {
-      return Math.round(num).toLocaleString('en-US');
-    }
-
-    // =========================================================================
-    // 2B. ROLE PERMISSIONS & CALENDAR DATE HELPERS
-    // =========================================================================
     function isAdmin() {
       return currentRole === 'admin';
     }
@@ -1401,13 +1167,13 @@
     function detectInitialRole() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const paramRole = (params.get('role') || '').toLowerCase();
-        if (paramRole === 'view' || paramRole === 'viewer' || paramRole === 'readonly') {
+        const urlRole = (params.get('role') || '').toLowerCase();
+        if (urlRole === 'view' || urlRole === 'viewer' || urlRole === 'readonly') {
           currentRole = 'view';
           localStorage.setItem(ROLE_STORAGE_KEY, 'view');
           return;
         }
-        if (paramRole === 'admin') {
+        if (urlRole === 'admin' || urlRole === 'edit') {
           currentRole = 'admin';
           localStorage.setItem(ROLE_STORAGE_KEY, 'admin');
           return;
@@ -1422,628 +1188,1104 @@
     }
 
     function setRoleMode(role) {
+      if (role !== 'admin' && role !== 'view') return;
       if (!isAdmin() && role === 'admin') {
-        showToast('View Only session: Admin access cannot be requested or switched here.', 'info');
+        showToast(currentLang === 'bn' ? 'ভিউ লিংক থেকে অ্যাডমিন মোডে যাওয়া যাবে না।' : 'Admin mode is unavailable from a View Only link.', 'info');
         return;
       }
-      currentRole = role === 'view' ? 'view' : 'admin';
+      currentRole = role;
       try {
-        localStorage.setItem(ROLE_STORAGE_KEY, currentRole);
+        localStorage.setItem(ROLE_STORAGE_KEY, role);
         const url = new URL(window.location.href);
-        url.searchParams.set('role', currentRole);
+        url.searchParams.set('role', role);
         window.history.replaceState({}, '', url.toString());
       } catch (err) {
-        // Ignore history restrictions in sandboxed frames
-      }
-      if (currentRole === 'view') {
-        closeModal('share-modal');
-        closeModal('rules-modal');
-        closeModal('agents-modal');
-        closeModal('edit-week-modal');
-        closeModal('reset-modal');
+        // Ignore history state restrictions in sandboxed environments
       }
       applyRoleUIState();
+      populateAccessLinks();
       renderAll();
-      showToast(
-        currentRole === 'admin' ? 'Switched to Admin Mode (Editing Enabled)' : 'Switched to View Only Mode (Read-Only)',
-        currentRole === 'admin' ? 'success' : 'info'
-      );
+      showToast(role === 'admin'
+        ? (currentLang === 'bn' ? 'অ্যাডমিন মোড চালু হয়েছে' : 'Switched to Admin Mode')
+        : (currentLang === 'bn' ? 'ভিউ অনলি মোড চালু হয়েছে' : 'Switched to View Only Mode'), 'info');
     }
 
     function toggleRoleMode() {
       if (!isAdmin()) {
-        showToast('Locked in View Only mode.', 'info');
+        showToast(currentLang === 'bn' ? 'এটি শুধুমাত্র ভিউ লিংক; অ্যাডমিন মোড অনুমোদিত নয়।' : 'This is a View Only link; Admin Mode is not available.', 'info');
         return;
       }
       setRoleMode('view');
     }
 
     function applyRoleUIState() {
-      window.addEventListener('DOMContentLoaded', () => {
-        detectInitialLanguage();
-        detectInitialRole();
-        loadState();
-        // Always default to the current running week on load/refresh (unless an explicit ?period= is passed in the URL)
-        const defaultWeekId = getDefaultActiveWeekId();
-        state.activeTab = defaultWeekId;
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const periodParam = params.get('period');
-          if (periodParam && (periodParam === 'monthly_summary' || state.weeks.some(w => w.id === periodParam))) {
-            state.activeTab = periodParam;
-          }
-        } catch (err) {
-          // Ignore URL search error
-        }
-        if (state.activeTab !== 'monthly_summary') {
-          const activeWeekObj = state.weeks.find(w => w.id === state.activeTab) || state.weeks.find(w => w.id === defaultWeekId);
-          if (activeWeekObj) {
-            state.activeTab = activeWeekObj.id;
-            syncCalendarToWeek(activeWeekObj);
-          }
-        }
-        saveState();
-        applyStaticTranslations();
-        renderAll();
+      const adminOnlyEls = document.querySelectorAll('.admin-only');
+      adminOnlyEls.forEach(el => {
+        el.classList.toggle('hidden', !isAdmin());
       });
-    }
 
-    function formatShortDate(dateObj) {
-      const dd = String(dateObj.getDate()).padStart(2, '0');
-      const mmm = MONTH_SHORT[dateObj.getMonth()];
-      const yyyy = dateObj.getFullYear();
-      return `${dd} ${mmm} ${yyyy}`;
-    }
-
-    function getMonthWeekRanges(year, monthIndex) {
-      if (year === 2026 && monthIndex === 11) {
-        return [
-          { weekNum: 1, start: new Date(2026, 11, 6),  end: new Date(2026, 11, 12), label: '06 Dec 2026 - 12 Dec 2026' },
-          { weekNum: 2, start: new Date(2026, 11, 13), end: new Date(2026, 11, 19), label: '13 Dec 2026 - 19 Dec 2026' },
-          { weekNum: 3, start: new Date(2026, 11, 20), end: new Date(2026, 11, 26), label: '20 Dec 2026 - 26 Dec 2026' },
-          { weekNum: 4, start: new Date(2026, 11, 27), end: new Date(2027, 0, 2),   label: '27 Dec 2026 - 02 Jan 2027' }
-        ];
+      const banner = document.getElementById('view-only-banner');
+      if (banner) {
+        banner.classList.toggle('hidden', isAdmin());
       }
 
-      const firstOfMonth = new Date(year, monthIndex, 1);
-      const dayOfWeek = firstOfMonth.getDay();
-      const firstSundayDay = dayOfWeek === 0 ? 1 : (1 + (7 - dayOfWeek));
+      const roleBtn = document.getElementById('role-toggle-btn');
+      const roleIcon = document.getElementById('role-icon');
+      const roleLabel = document.getElementById('role-label');
+      if (roleBtn && roleIcon && roleLabel) {
+        if (isAdmin()) {
+          roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30';
+          roleIcon.className = 'fa-solid fa-shield-halved';
+          roleLabel.textContent = currentLang === 'bn' ? 'অ্যাডমিন মোড' : 'Admin Mode';
+          roleBtn.title = currentLang === 'bn' ? 'ভিউ অনলি মোডে যেতে ক্লিক করুন' : 'Click to switch to View Only Mode';
+        } else {
+          roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-default bg-sky-500/20 text-sky-200 border-sky-400/40';
+          roleIcon.className = 'fa-solid fa-eye';
+          roleLabel.textContent = currentLang === 'bn' ? 'শুধুমাত্র ভিউ' : 'View Only';
+          roleBtn.title = currentLang === 'bn' ? 'ভিউ অনলি লিংক (শুধুমাত্র দেখার অনুমতি)' : 'View Only Link (Read-only access)';
+        }
+      }
+
+      if (!isAdmin()) {
+        ['rules-modal', 'agents-modal', 'edit-week-modal', 'reset-modal', 'share-modal', 'cloud-modal'].forEach(id => closeModal(id));
+      }
+    }
+
+    let state = {
+      rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
+      agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
+      weeks: JSON.parse(JSON.stringify(DEFAULT_WEEKS)),
+      activeTab: 'dec_w2',
+      calendarCollapsed: false,
+      updatedAt: 0
+    };
+
+    function isCloudEnabled() {
+      return Boolean((supabaseUrl && supabaseAnonKey) || cloudSyncUrl);
+    }
+
+    function loadCloudConfig() {
+      try {
+        cloudSyncUrl = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+        supabaseUrl = (localStorage.getItem(SB_URL_KEY) || 'https://ahiemcuminrmotlgskuk.supabase.co').trim().replace(/\/+$/, '');
+        supabaseAnonKey = (localStorage.getItem(SB_KEY_STORAGE) || 'sb_publishable_HIGezvKDTMkis1Fvhs9adg_HYyATlRc').trim();
+        supabaseTable = (localStorage.getItem(SB_TABLE_KEY) || 'sales_tracker_state').trim() || 'sales_tracker_state';
+        supabaseRowId = (localStorage.getItem(SB_ROW_ID_KEY) || 'golden_tech_it_main').trim() || 'golden_tech_it_main';
+        const pollSaved = localStorage.getItem(CLOUD_POLL_KEY);
+        cloudAutoPoll = pollSaved === null ? true : pollSaved === 'true';
+      } catch (err) {
+        cloudSyncUrl = '';
+        supabaseUrl = 'https://ahiemcuminrmotlgskuk.supabase.co';
+        supabaseAnonKey = 'sb_publishable_HIGezvKDTMkis1Fvhs9adg_HYyATlRc';
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            rules: { ...DEFAULT_RULES, ...(parsed.rules || {}) },
+            agents: Array.isArray(parsed.agents) && parsed.agents.length > 0 ? parsed.agents : JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
+            weeks: Array.isArray(parsed.weeks) && parsed.weeks.length > 0 ? parsed.weeks : JSON.parse(JSON.stringify(DEFAULT_WEEKS)),
+            activeTab: parsed.activeTab || 'dec_w2',
+            calendarCollapsed: Boolean(parsed.calendarCollapsed),
+            updatedAt: Number(parsed.updatedAt) || 0
+          };
+        }
+      } catch (err) {
+        console.warn('Could not load saved state, using defaults:', err);
+      }
+    }
+
+    function formatShortDate(d) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const mon = MONTH_SHORT[d.getMonth()];
+      const yr = d.getFullYear();
+      return `${day} ${mon} ${yr}`;
+    }
+
+    function parseMonthToken(token) {
+      if (!token) return null;
+      const parts = token.trim().split(/\s+/);
+      if (parts.length < 2) return null;
+      const day = parseInt(parts[0], 10);
+      const monIdx = MONTH_SHORT.findIndex(m => m.toLowerCase() === parts[1].toLowerCase());
+      const year = parts[2] ? parseInt(parts[2], 10) : 2026;
+      if (isNaN(day) || monIdx < 0 || isNaN(year)) return null;
+      return new Date(year, monIdx, day);
+    }
+
+    function parseWeekStartDate(datesStr) {
+      if (!datesStr) return null;
+      const parts = datesStr.split('-');
+      if (parts.length < 2) return null;
+      const startPart = parts[0].trim();
+      const endDate = parseMonthToken(parts[1].trim());
+      const startTokens = startPart.split(/\s+/);
+      if (startTokens.length === 2 && endDate) {
+        return parseMonthToken(`${startPart} ${endDate.getFullYear()}`);
+      }
+      return parseMonthToken(startPart);
+    }
+
+    function parseWeekEndDate(datesStr) {
+      if (!datesStr) return null;
+      const parts = datesStr.split('-');
+      if (parts.length < 2) return null;
+      return parseMonthToken(parts[1].trim());
+    }
+
+    function getDefaultActiveWeekId() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const matched = state.weeks.find(w => {
+        const s = parseWeekStartDate(w.dates);
+        const e = parseWeekEndDate(w.dates);
+        if (!s || !e) return false;
+        const startDay = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+        const endDay = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+        return today >= startDay && today <= endDay;
+      });
+      if (matched) return matched.id;
+      if (state.weeks.some(w => w.id === 'dec_w2')) return 'dec_w2';
+      return state.weeks[0] ? state.weeks[0].id : 'dec_w2';
+    }
+
+    function getMonthWeekRanges(year, month) {
+      const dec2026AnchorStart = new Date(2026, 11, 6); // 06 Dec 2026 (Sunday)
+      const firstOfMonth = new Date(year, month, 1);
+      const lastOfMonth = new Date(year, month + 1, 0);
+
+      const diffWeeks = Math.floor(
+        (firstOfMonth.getTime() - dec2026AnchorStart.getTime()) / (7 * 24 * 60 * 60 * 1000)
+      );
+      let cursorStart = new Date(
+        dec2026AnchorStart.getFullYear(),
+        dec2026AnchorStart.getMonth(),
+        dec2026AnchorStart.getDate() + diffWeeks * 7
+      );
+      while (cursorStart > firstOfMonth) {
+        cursorStart = new Date(cursorStart.getFullYear(), cursorStart.getMonth(), cursorStart.getDate() - 7);
+      }
+      while (new Date(cursorStart.getFullYear(), cursorStart.getMonth(), cursorStart.getDate() + 6) < firstOfMonth) {
+        cursorStart = new Date(cursorStart.getFullYear(), cursorStart.getMonth(), cursorStart.getDate() + 7);
+      }
 
       const ranges = [];
-      let w = 1;
-      let cursor = new Date(year, monthIndex, firstSundayDay);
-
-      while (cursor.getMonth() === monthIndex) {
-        const start = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
+      let weekNum = 1;
+      while (cursorStart <= lastOfMonth && weekNum <= 6) {
+        const start = new Date(cursorStart.getFullYear(), cursorStart.getMonth(), cursorStart.getDate());
         const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
         ranges.push({
-          weekNum: w,
+          weekNum,
           start,
           end,
           label: `${formatShortDate(start)} - ${formatShortDate(end)}`
         });
-        w++;
-        cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+        cursorStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+        weekNum++;
       }
-
       return ranges;
     }
 
-    function parseWeekEndDate(dateRangeStr) {
-      if (!dateRangeStr || !dateRangeStr.includes('-')) return null;
-      const endPart = dateRangeStr.split('-')[1].trim();
-      const parts = endPart.split(/\s+/);
-      if (parts.length !== 3) return null;
-      const day = parseInt(parts[0], 10);
-      const monIdx = MONTH_SHORT.findIndex(m => m.toLowerCase() === parts[1].toLowerCase());
-      const yr = parseInt(parts[2], 10);
-      if (isNaN(day) || monIdx < 0 || isNaN(yr)) return null;
-      return new Date(yr, monIdx, day);
-    }
-
-    function findMatchingWeekRecord(year, monthIndex, weekNum) {
-      if (year === 2026 && monthIndex === 11) {
-        const sheetWeek = state.weeks.find(w => w.id === `dec_w${weekNum}`);
-        if (sheetWeek) return sheetWeek;
+    function findMatchingWeekRecord(year, month, weekNum) {
+      if (year === 2026 && month === 11) {
+        const legacyMap = { 1: 'dec_w1', 2: 'dec_w2', 3: 'dec_w3', 4: 'dec_w4' };
+        const legacy = state.weeks.find(w => w.id === legacyMap[weekNum]);
+        if (legacy) return legacy;
       }
-      const expectedId = `wk_${year}_${String(monthIndex + 1).padStart(2, '0')}_w${weekNum}`;
-      const expectedName = `${MONTH_SHORT[monthIndex]} ${year} Week ${weekNum}`;
-      return state.weeks.find(w => w.id === expectedId || w.name === expectedName) || null;
+      const id = `wk_${year}_${String(month + 1).padStart(2, '0')}_w${weekNum}`;
+      const byId = state.weeks.find(w => w.id === id);
+      if (byId) return byId;
+
+      const ranges = getMonthWeekRanges(year, month);
+      const range = ranges.find(r => r.weekNum === weekNum);
+      if (!range) return null;
+      return state.weeks.find(w => {
+        const s = parseWeekStartDate(w.dates);
+        return s && s.getFullYear() === range.start.getFullYear() && s.getMonth() === range.start.getMonth() && s.getDate() === range.start.getDate();
+      }) || null;
     }
 
-    function getWeeksForSelectedMonth(year = calYear, monthIndex = calMonth) {
-      const ranges = getMonthWeekRanges(year, monthIndex);
+    function getWeeksForSelectedMonth(year, month) {
+      const ranges = getMonthWeekRanges(year, month);
       const matched = [];
+      const seenIds = new Set();
+
       ranges.forEach(r => {
-        const rec = findMatchingWeekRecord(year, monthIndex, r.weekNum);
-        if (rec) matched.push(rec);
+        const wk = findMatchingWeekRecord(year, month, r.weekNum);
+        if (wk && !seenIds.has(wk.id)) {
+          seenIds.add(wk.id);
+          matched.push(wk);
+        }
       });
+
+      state.weeks.forEach(wk => {
+        if (seenIds.has(wk.id)) return;
+        const s = parseWeekStartDate(wk.dates);
+        if (s && s.getFullYear() === year && s.getMonth() === month) {
+          seenIds.add(wk.id);
+          matched.push(wk);
+        }
+      });
+
       return matched;
     }
 
-    function syncCalendarToWeek(weekObj) {
-      if (!weekObj) return;
-      if (weekObj.id && weekObj.id.startsWith('dec_w')) {
+    function syncCalendarToWeek(week) {
+      if (!week) return;
+      const start = parseWeekStartDate(week.dates);
+      if (start) {
+        calYear = start.getFullYear();
+        calMonth = start.getMonth();
+      } else if (week.id.startsWith('dec_')) {
         calYear = 2026;
         calMonth = 11;
-        return;
       }
-      const idMatch = /^wk_(\d{4})_(\d{2})_w\d+$/.exec(weekObj.id || '');
-      if (idMatch) {
-        calYear = parseInt(idMatch[1], 10);
-        calMonth = parseInt(idMatch[2], 10) - 1;
-        return;
-      }
-      if (weekObj.dates && weekObj.dates.includes('-')) {
-        const startPart = weekObj.dates.split('-')[0].trim().split(/\s+/);
-        if (startPart.length === 3) {
-          const mIdx = MONTH_SHORT.findIndex(m => m.toLowerCase() === startPart[1].toLowerCase());
-          const yr = parseInt(startPart[2], 10);
-          if (mIdx >= 0 && !isNaN(yr)) {
-            calMonth = mIdx;
-            calYear = yr;
-          }
-        }
-      }
-    }
-
-    function createOrSelectPeriod(year, monthIndex, weekNum) {
-      calYear = year;
-      calMonth = monthIndex;
-      const ranges = getMonthWeekRanges(year, monthIndex);
-      const targetRange = ranges.find(r => r.weekNum === weekNum) || ranges[0];
-      if (!targetRange) return;
-
-      let existing = findMatchingWeekRecord(year, monthIndex, targetRange.weekNum);
-      if (!existing) {
-        if (!isAdmin()) {
-          showToast('View Only mode: cannot initialize a new week', 'info');
-          renderAll();
-          return;
-        }
-        const newId = (year === 2026 && monthIndex === 11)
-          ? `dec_w${targetRange.weekNum}`
-          : `wk_${year}_${String(monthIndex + 1).padStart(2, '0')}_w${targetRange.weekNum}`;
-        const newName = (year === 2026 && monthIndex === 11)
-          ? `Dec Week ${targetRange.weekNum}`
-          : `${MONTH_SHORT[monthIndex]} ${year} Week ${targetRange.weekNum}`;
-
-        const emptyRecords = {};
-        state.agents.forEach(a => {
-          emptyRecords[a.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
-        });
-
-        existing = {
-          id: newId,
-          name: newName,
-          dates: targetRange.label,
-          records: emptyRecords
-        };
-        state.weeks.push(existing);
-        saveState();
-        showToast(`Created ${newName} (${targetRange.label})`);
-      }
-
-      state.activeTab = existing.id;
-      saveState();
-      renderAll();
-    }
-
-    function onCalendarFilterChange() {
-      const ySelect = document.getElementById('cal-year-select');
-      const mSelect = document.getElementById('cal-month-select');
-      if (!ySelect || !mSelect) return;
-      calYear = parseInt(ySelect.value, 10) || 2026;
-      calMonth = parseInt(mSelect.value, 10);
-      if (isNaN(calMonth)) calMonth = 11;
-
-      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
-      if (state.activeTab !== 'monthly_summary' && monthWeeks.length > 0) {
-        state.activeTab = monthWeeks[0].id;
-        saveState();
-      }
-      renderAll();
-    }
-
-    function stepCalendarMonth(delta) {
-      let nextMonth = calMonth + delta;
-      let nextYear = calYear;
-      if (nextMonth < 0) {
-        nextMonth = 11;
-        nextYear--;
-      } else if (nextMonth > 11) {
-        nextMonth = 0;
-        nextYear++;
-      }
-      calYear = nextYear;
-      calMonth = nextMonth;
-
-      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
-      if (state.activeTab !== 'monthly_summary' && monthWeeks.length > 0) {
-        state.activeTab = monthWeeks[0].id;
-        saveState();
-      }
-      renderAll();
-    }
-
-    function jumpToCurrentDatePeriod() {
-      calYear = 2026;
-      calMonth = 11;
-      const targetId = getDefaultActiveWeekId();
-      const targetWeek = state.weeks.find(w => w.id === targetId) || getWeeksForSelectedMonth(2026, 11)[0];
-      if (targetWeek) {
-        state.activeTab = targetWeek.id;
-        syncCalendarToWeek(targetWeek);
-        saveState();
-      }
-      renderAll();
     }
 
     function toggleCalendarPanel() {
       state.calendarCollapsed = !state.calendarCollapsed;
-      const body = document.getElementById('calendar-panel-body');
-      const chevron = document.getElementById('calendar-chevron');
-      if (body) body.classList.toggle('hidden', state.calendarCollapsed);
-      if (chevron) {
-        chevron.classList.toggle('fa-chevron-down', !state.calendarCollapsed);
-        chevron.classList.toggle('fa-chevron-right', state.calendarCollapsed);
+      saveState(false);
+      renderCalendarSection();
+    }
+
+    function stepCalendarMonth(delta) {
+      const d = new Date(calYear, calMonth + delta, 1);
+      calYear = d.getFullYear();
+      calMonth = d.getMonth();
+      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
+      if (state.activeTab !== 'monthly_summary') {
+        state.activeTab = monthWeeks[0] ? monthWeeks[0].id : 'monthly_summary';
       }
+      saveState(false);
+      renderAll();
+    }
+
+    function onCalendarFilterChange() {
+      const yEl = document.getElementById('cal-year-select');
+      const mEl = document.getElementById('cal-month-select');
+      calYear = parseInt(yEl.value, 10) || 2026;
+      calMonth = parseInt(mEl.value, 10);
+      if (isNaN(calMonth)) calMonth = 11;
+
+      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
+      if (state.activeTab !== 'monthly_summary') {
+        state.activeTab = monthWeeks[0] ? monthWeeks[0].id : 'monthly_summary';
+      }
+      saveState(false);
+      renderAll();
+    }
+
+    function jumpToCurrentDatePeriod() {
+      const defaultId = getDefaultActiveWeekId();
+      const wk = state.weeks.find(w => w.id === defaultId);
+      if (wk) {
+        syncCalendarToWeek(wk);
+        state.activeTab = wk.id;
+      } else {
+        calYear = 2026;
+        calMonth = 11;
+        state.activeTab = 'dec_w2';
+      }
+      saveState(false);
+      renderAll();
+      showToast(currentLang === 'bn' ? 'বর্তমান সপ্তাহে ফিরে এসেছে' : 'Jumped to current week');
+    }
+
+    function createOrSelectPeriod(year, month, weekNum) {
+      const existing = findMatchingWeekRecord(year, month, weekNum);
+      if (existing) {
+        calYear = year;
+        calMonth = month;
+        state.activeTab = existing.id;
+        saveState(false);
+        renderAll();
+        return;
+      }
+
+      if (!isAdmin()) {
+        calYear = year;
+        calMonth = month;
+        state.activeTab = 'monthly_summary';
+        renderAll();
+        showToast(currentLang === 'bn' ? 'এই সপ্তাহের শিট এখনো অ্যাডমিন তৈরি করেননি।' : 'This week sheet has not been created by Admin yet.', 'info');
+        return;
+      }
+
+      const ranges = getMonthWeekRanges(year, month);
+      const range = ranges.find(r => r.weekNum === weekNum) || ranges[0];
+      const newId = `wk_${year}_${String(month + 1).padStart(2, '0')}_w${weekNum}`;
+      const emptyRecords = {};
+      state.agents.forEach(a => {
+        emptyRecords[a.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+      });
+
+      const newWeek = {
+        id: newId,
+        name: `${MONTH_SHORT[month]} W${weekNum} (${year})`,
+        dates: range ? range.label : `${MONTH_NAMES[month]} ${year}`,
+        records: emptyRecords
+      };
+
+      state.weeks.push(newWeek);
+      calYear = year;
+      calMonth = month;
+      state.activeTab = newId;
+      saveState(true);
+      renderAll();
+      showToast(`Created & opened ${newWeek.name}`);
     }
 
     function renderCalendarSection() {
+      const body = document.getElementById('calendar-panel-body');
+      const chevron = document.getElementById('calendar-chevron');
+      if (body && chevron) {
+        body.classList.toggle('hidden', state.calendarCollapsed);
+        chevron.className = state.calendarCollapsed ? 'fa-solid fa-chevron-down text-[10px]' : 'fa-solid fa-chevron-up text-[10px]';
+      }
+      if (state.calendarCollapsed) return;
+
       const ySelect = document.getElementById('cal-year-select');
       const mSelect = document.getElementById('cal-month-select');
-      const heading = document.getElementById('mini-cal-heading');
-      if (ySelect) {
-        if (![...ySelect.options].some(o => Number(o.value) === calYear)) {
-          const opt = document.createElement('option');
-          opt.value = String(calYear);
-          opt.textContent = String(calYear);
-          ySelect.appendChild(opt);
-        }
-        ySelect.value = String(calYear);
-      }
+      if (ySelect) ySelect.value = String(calYear);
       if (mSelect) mSelect.value = String(calMonth);
-      if (heading) heading.textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
 
       const ranges = getMonthWeekRanges(calYear, calMonth);
-      const activeWeekObj = state.weeks.find(w => w.id === state.activeTab) || null;
-
       const pillsContainer = document.getElementById('cal-week-pills');
-      if (pillsContainer) {
-        let pillsHtml = '';
-        ranges.forEach(r => {
-          const matched = findMatchingWeekRecord(calYear, calMonth, r.weekNum);
-          const isSelected = matched && state.activeTab === matched.id;
-          const shortRange = `${String(r.start.getDate()).padStart(2, '0')} ${MONTH_SHORT[r.start.getMonth()]} - ${String(r.end.getDate()).padStart(2, '0')} ${MONTH_SHORT[r.end.getMonth()]}`;
-          pillsHtml += `
-            <button
-              type="button"
-              onclick="createOrSelectPeriod(${calYear}, ${calMonth}, ${r.weekNum})"
-              class="p-2 rounded-xl border text-left transition cursor-pointer ${
-                isSelected
-                  ? 'bg-amber-400 border-amber-500 text-slate-950 shadow-xs'
-                  : matched
-                    ? 'bg-white border-slate-200 hover:border-sky-400 text-slate-800'
-                    : 'bg-slate-50 border-dashed border-slate-300 hover:border-amber-400 text-slate-500'
-              }"
-            >
-              <div class="flex items-center justify-between text-xs font-bold">
-                <span>Week ${r.weekNum}</span>
-                ${matched ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : '<span class="text-[10px] font-medium opacity-75">+ Init</span>'}
-              </div>
-              <div class="text-[10px] mt-0.5 truncate opacity-80">${shortRange}</div>
-            </button>
-          `;
-        });
+      let pillsHtml = '';
 
-        const isMonthly = state.activeTab === 'monthly_summary';
+      ranges.forEach(r => {
+        const existingWk = findMatchingWeekRecord(calYear, calMonth, r.weekNum);
+        const isSelected = existingWk && state.activeTab === existingWk.id;
         pillsHtml += `
           <button
             type="button"
-            onclick="switchTab('monthly_summary')"
-            class="p-2 rounded-xl border text-left transition cursor-pointer ${
-              isMonthly
-                ? 'bg-emerald-500 border-emerald-600 text-slate-950 shadow-xs'
-                : 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400 text-emerald-900'
+            onclick="createOrSelectPeriod(${calYear}, ${calMonth}, ${r.weekNum})"
+            class="text-left p-2.5 rounded-xl border transition cursor-pointer ${
+              isSelected
+                ? 'bg-amber-400/20 border-amber-500 text-slate-950 shadow-2xs'
+                : existingWk
+                  ? 'bg-emerald-50/60 hover:bg-emerald-50 border-emerald-200 text-slate-800'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600'
             }"
           >
-            <div class="text-xs font-bold flex items-center gap-1">
-              <i class="fa-solid fa-chart-pie text-[10px]"></i>
-              <span>Summary</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold">${MONTH_SHORT[calMonth]} W${r.weekNum}</span>
+              ${existingWk
+                ? '<span class="w-2 h-2 rounded-full bg-emerald-500" title="Saved"></span>'
+                : '<span class="text-[10px] font-semibold text-sky-600">+ Open</span>'}
             </div>
-            <div class="text-[10px] mt-0.5 truncate opacity-80">${MONTH_SHORT[calMonth]} Rollup</div>
+            <div class="text-[10px] text-slate-500 mt-0.5 truncate">${r.label}</div>
           </button>
         `;
-        pillsContainer.innerHTML = pillsHtml;
-      }
+      });
+
+      const isMonthlySelected = state.activeTab === 'monthly_summary';
+      pillsHtml += `
+        <button
+          type="button"
+          onclick="switchTab('monthly_summary')"
+          class="text-left p-2.5 rounded-xl border transition cursor-pointer ${
+            isMonthlySelected
+              ? 'bg-emerald-500/20 border-emerald-600 text-slate-950 shadow-2xs'
+              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+          }"
+        >
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold"><i class="fa-solid fa-chart-pie text-emerald-600 mr-1"></i>Monthly</span>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-0.5 truncate">${MONTH_NAMES[calMonth]} ${calYear}</div>
+        </button>
+      `;
+      if (pillsContainer) pillsContainer.innerHTML = pillsHtml;
 
       const statusBox = document.getElementById('cal-selected-status-box');
       if (statusBox) {
-        if (state.activeTab === 'monthly_summary') {
-          const monthWeeksCount = getWeeksForSelectedMonth(calYear, calMonth).length;
-          statusBox.innerHTML = `
-            <div>
-              <div class="text-xs font-bold text-slate-900">Viewing ${MONTH_NAMES[calMonth]} ${calYear} Summary</div>
-              <div class="text-[11px] text-slate-500">Aggregating ${monthWeeksCount} saved week${monthWeeksCount === 1 ? '' : 's'} in ${MONTH_SHORT[calMonth]} ${calYear}</div>
-            </div>
-            <span class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Rollup Active</span>
-          `;
-        } else if (activeWeekObj) {
-          statusBox.innerHTML = `
-            <div>
-              <div class="text-xs font-bold text-slate-900">${activeWeekObj.name}</div>
-              <div class="text-[11px] text-slate-500">${activeWeekObj.dates}</div>
-            </div>
-            <span class="text-xs font-semibold text-sky-700 bg-sky-100 px-2.5 py-1 rounded-lg">Active Period</span>
-          `;
-        } else {
-          statusBox.innerHTML = `
-            <div>
-              <div class="text-xs font-bold text-slate-800">${MONTH_NAMES[calMonth]} ${calYear}</div>
-              <div class="text-[11px] text-slate-500">Select a week pill or click a day on the calendar to open.</div>
-            </div>
-            ${isAdmin() ? `<button type="button" onclick="createOrSelectPeriod(${calYear}, ${calMonth}, 1)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer">+ Start Week 1</button>` : ''}
-          `;
-        }
+        const activeWk = state.weeks.find(w => w.id === state.activeTab);
+        const currentTitle = state.activeTab === 'monthly_summary'
+          ? `${MONTH_NAMES[calMonth]} ${calYear} — Monthly Summary`
+          : activeWk
+            ? `${activeWk.name} (${activeWk.dates})`
+            : `${MONTH_NAMES[calMonth]} ${calYear}`;
+
+        statusBox.innerHTML = `
+          <div>
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Selection</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">${currentTitle}</div>
+          </div>
+          <button
+            type="button"
+            onclick="switchTab('monthly_summary')"
+            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition cursor-pointer"
+          >
+            ${MONTH_SHORT[calMonth]} Summary
+          </button>
+        `;
       }
 
-      const grid = document.getElementById('mini-cal-grid');
-      const weekSummary = document.getElementById('mini-cal-week-summary');
-      if (grid) {
-        const firstDayOfMonth = new Date(calYear, calMonth, 1);
-        const startWeekday = firstDayOfMonth.getDay();
-        const gridStart = new Date(calYear, calMonth, 1 - startWeekday);
+      const miniHeading = document.getElementById('mini-cal-heading');
+      if (miniHeading) miniHeading.textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
 
-        let activeStart = null;
-        let activeEnd = null;
-        if (activeWeekObj && activeWeekObj.dates && activeWeekObj.dates.includes('-')) {
-          const parts = activeWeekObj.dates.split('-');
-          const sParts = parts[0].trim().split(/\s+/);
-          if (sParts.length === 3) {
-            const sMon = MONTH_SHORT.findIndex(m => m.toLowerCase() === sParts[1].toLowerCase());
-            if (sMon >= 0) activeStart = new Date(parseInt(sParts[2], 10), sMon, parseInt(sParts[0], 10));
-          }
-          activeEnd = parseWeekEndDate(activeWeekObj.dates);
-        }
+      const grid = document.getElementById('mini-cal-grid');
+      if (grid) {
+        const firstDay = new Date(calYear, calMonth, 1);
+        const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+        const startWeekday = firstDay.getDay();
+
+        const activeWk = state.weeks.find(w => w.id === state.activeTab);
+        const activeStart = activeWk ? parseWeekStartDate(activeWk.dates) : null;
+        const activeEnd = activeWk ? parseWeekEndDate(activeWk.dates) : null;
 
         let cellsHtml = '';
-        for (let i = 0; i < 42; i++) {
-          const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-          const inCurrentMonth = cellDate.getMonth() === calMonth;
-          const cellTime = cellDate.getTime();
+        for (let i = 0; i < startWeekday; i++) {
+          cellsHtml += `<div class="h-9 rounded-lg bg-transparent"></div>`;
+        }
 
-          const matchedRange = ranges.find(r => cellTime >= r.start.getTime() && cellTime <= r.end.getTime());
-          const matchedWeek = matchedRange ? findMatchingWeekRecord(calYear, calMonth, matchedRange.weekNum) : null;
-          const isInActiveWeek = activeStart && activeEnd && cellTime >= activeStart.getTime() && cellTime <= activeEnd.getTime();
+        for (let day = 1; day <= lastDate; day++) {
+          const cellDate = new Date(calYear, calMonth, day);
+          const matchingRange = ranges.find(r => cellDate >= r.start && cellDate <= r.end) || ranges[ranges.length - 1];
+          const wkNum = matchingRange ? matchingRange.weekNum : 1;
+          const hasSavedWeek = Boolean(findMatchingWeekRecord(calYear, calMonth, wkNum));
 
-          let cellClasses = 'py-1.5 rounded-lg text-center transition border ';
+          const isInActiveWeek = Boolean(
+            activeStart && activeEnd &&
+            cellDate >= new Date(activeStart.getFullYear(), activeStart.getMonth(), activeStart.getDate()) &&
+            cellDate <= new Date(activeEnd.getFullYear(), activeEnd.getMonth(), activeEnd.getDate())
+          );
+
+          let cls = 'bg-white hover:bg-sky-50 text-slate-700 border-slate-200/80';
           if (isInActiveWeek) {
-            cellClasses += 'bg-amber-400 border-amber-500 text-slate-950 font-extrabold shadow-2xs ';
-          } else if (matchedWeek && inCurrentMonth) {
-            cellClasses += 'bg-emerald-50 border-emerald-300 text-emerald-950 font-semibold hover:bg-emerald-100 ';
-          } else if (inCurrentMonth) {
-            cellClasses += 'bg-white border-slate-200/70 text-slate-700 hover:border-sky-400 ';
-          } else {
-            cellClasses += 'bg-transparent border-transparent text-slate-300 ';
+            cls = 'bg-amber-400 text-slate-950 font-extrabold border-amber-500 shadow-2xs';
+          } else if (hasSavedWeek) {
+            cls = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold border-emerald-300';
           }
 
-          const clickAttr = matchedRange
-            ? `onclick="createOrSelectPeriod(${calYear}, ${calMonth}, ${matchedRange.weekNum})"`
-            : '';
-          const cursorClass = matchedRange ? 'cursor-pointer' : 'cursor-default';
-
           cellsHtml += `
-            <button type="button" ${clickAttr} class="${cellClasses} ${cursorClass}">
-              ${cellDate.getDate()}
+            <button
+              type="button"
+              onclick="createOrSelectPeriod(${calYear}, ${calMonth}, ${wkNum})"
+              title="${MONTH_SHORT[calMonth]} W${wkNum} (${matchingRange ? matchingRange.label : ''})"
+              class="h-9 rounded-lg border flex flex-col items-center justify-center transition cursor-pointer ${cls}"
+            >
+              <span>${day}</span>
+              <span class="text-[9px] leading-none opacity-75">W${wkNum}</span>
             </button>
           `;
         }
         grid.innerHTML = cellsHtml;
       }
 
-      if (weekSummary) {
+      const weekSummaryEl = document.getElementById('mini-cal-week-summary');
+      if (weekSummaryEl) {
         const savedCount = getWeeksForSelectedMonth(calYear, calMonth).length;
-        weekSummary.textContent = `${savedCount} of ${ranges.length} weeks initialized`;
+        weekSummaryEl.textContent = `${savedCount} / ${ranges.length} weeks active in ${MONTH_SHORT[calMonth]} ${calYear}`;
       }
     }
 
+    function calculateAgentMetrics(record, rules) {
+      const leads = Math.max(0, Number(record?.leads) || 0);
+      const actualTU = Math.max(0, Number(record?.actualTU) || 0);
+      const actualOthers = Math.max(0, Number(record?.actualOthers) || 0);
+      const totalActual = actualTU + actualOthers;
+
+      const targetTU = leads * (rules.tuPercent / 100);
+      const targetOthers = leads * (rules.othersPercent / 100);
+      const totalTarget = targetTU + targetOthers;
+
+      const tuShortfall = Math.max(0, targetTU - actualTU);
+      const othersExcessRaw = Math.max(0, actualOthers - targetOthers);
+      const othersNeededForTU = tuShortfall * rules.substitutionRatio;
+      const othersCoveredTU = tuShortfall > 0 && othersExcessRaw >= othersNeededForTU;
+
+      const tuMet = actualTU >= targetTU || othersCoveredTU;
+      const othersMet = actualOthers >= targetOthers;
+      const achieved = (leads > 0 || totalActual > 0) && tuMet && othersMet;
+
+      let extraTU = 0;
+      let extraOthers = 0;
+      let baseBonus = 0;
+      let extraBonus = 0;
+
+      if (achieved) {
+        baseBonus = rules.baseBonus;
+        extraTU = Math.max(0, actualTU - targetTU);
+        const netExtraOthers = Math.max(0, othersExcessRaw - othersNeededForTU);
+        extraOthers = netExtraOthers;
+        extraBonus = (extraTU * rules.extraTuRate) + (extraOthers * rules.extraOthersRate);
+      }
+
+      const totalBonus = baseBonus + extraBonus;
+
+      let insight = '';
+      let insightType = 'neutral';
+      if (achieved) {
+        if (tuShortfall > 0 && othersCoveredTU) {
+          insight = `TU covered by ${fmt(othersNeededForTU, 1)} Others`;
+          insightType = 'sub';
+        } else if (extraTU > 0 || extraOthers > 0) {
+          insight = `Exceeded target (+${fmt(extraTU + extraOthers, 1)} net)`;
+          insightType = 'success';
+        } else {
+          insight = 'All targets met directly';
+          insightType = 'success';
+        }
+      } else {
+        const othersShortfall = Math.max(0, targetOthers - actualOthers);
+        if (tuShortfall > 0 && othersShortfall > 0) {
+          insight = `Short by ${fmt(tuShortfall, 1)} TU & ${fmt(othersShortfall, 1)} Others`;
+          insightType = 'miss';
+        } else if (tuShortfall > 0) {
+          const neededOthersTotal = targetOthers + (tuShortfall * rules.substitutionRatio);
+          const additionalOthersNeeded = Math.max(0, neededOthersTotal - actualOthers);
+          insight = `Short by ${fmt(tuShortfall, 1)} TU (or +${fmt(additionalOthersNeeded, 1)} Others)`;
+          insightType = 'miss';
+        } else if (othersShortfall > 0) {
+          insight = `Short by ${fmt(othersShortfall, 1)} Others`;
+          insightType = 'miss';
+        } else {
+          insight = 'No sales recorded yet';
+          insightType = 'neutral';
+        }
+      }
+
+      return {
+        leads,
+        actualTU,
+        actualOthers,
+        totalActual,
+        targetTU,
+        targetOthers,
+        totalTarget,
+        achieved,
+        extraTU,
+        extraOthers,
+        baseBonus,
+        extraBonus,
+        totalBonus,
+        insight,
+        insightType
+      };
+    }
+
+    function fmt(num, decimals = 1) {
+      const n = Number(num) || 0;
+      const fixed = n.toFixed(decimals);
+      return fixed.endsWith('.0') ? fixed.slice(0, -2) : fixed;
+    }
+
+    function fmtMoney(num) {
+      return Math.round(Number(num) || 0).toLocaleString('en-US');
+    }
+
     // =========================================================================
-    // 3. STATE PERSISTENCE (LocalStorage)
+    // 2. STORAGE & LIVE CLOUD / SUPABASE SYNC
     // =========================================================================
-    function loadState() {
+    function saveState(pushToCloud = true) {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.rules && parsed.agents && parsed.weeks) {
-            state = parsed;
+        if (pushToCloud) {
+          state.updatedAt = Date.now();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save state to localStorage:', err);
+      }
+
+      if (pushToCloud && isAdmin() && isCloudEnabled()) {
+        pushStateToCloud();
+      }
+    }
+
+    async function pushStateToCloud() {
+      if (!isAdmin() || !isCloudEnabled()) return;
+      const payload = {
+        ...state,
+        updatedAt: state.updatedAt || Date.now()
+      };
+
+      try {
+        if (supabaseUrl && supabaseAnonKey) {
+          const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?on_conflict=id`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': supabaseAnonKey,
+              'Authorization': `Bearer ${supabaseAnonKey}`,
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify([{
+              id: supabaseRowId,
+              payload,
+              updated_at: new Date(payload.updatedAt).toISOString()
+            }])
+          });
+          if (!res.ok) {
+            throw new Error(`Supabase HTTP ${res.status}`);
+          }
+        } else if (cloudSyncUrl) {
+          await fetch(cloudSyncUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+        }
+      } catch (err) {
+        console.warn('Cloud push warning:', err);
+      }
+    }
+
+    async function pullStateFromCloud(notifyOnUpdate = false) {
+      if (!isCloudEnabled()) return false;
+      try {
+        let remotePayload = null;
+
+        if (supabaseUrl && supabaseAnonKey) {
+          const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?id=eq.${encodeURIComponent(supabaseRowId)}&select=payload,updated_at`;
+          const res = await fetch(endpoint, {
+            method: 'GET',
+            headers: {
+              'apikey': supabaseAnonKey,
+              'Authorization': `Bearer ${supabaseAnonKey}`,
+              'Accept': 'application/json'
+            }
+          });
+          if (!res.ok) {
+            throw new Error(`Supabase pull HTTP ${res.status}`);
+          }
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+            remotePayload = rows[0].payload;
+            if (!remotePayload.updatedAt && rows[0].updated_at) {
+              remotePayload.updatedAt = Date.parse(rows[0].updated_at) || 0;
+            }
+          }
+        } else if (cloudSyncUrl) {
+          const sep = cloudSyncUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${cloudSyncUrl}${sep}_t=${Date.now()}`, { method: 'GET' });
+          if (res.ok) {
+            const text = await res.text();
+            if (text && text.trim()) {
+              remotePayload = JSON.parse(text);
+            }
           }
         }
-      } catch (err) {
-        console.error('Failed to load saved tracker state:', err);
-      }
-    }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const badge = document.getElementById('autosave-badge-text');
-        if (badge) {
-          badge.textContent = t('savedLocally');
+        if (!remotePayload || typeof remotePayload !== 'object') return false;
+
+        const remoteTs = Number(remotePayload.updatedAt) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+
+        if (remoteTs > localTs || (!isAdmin() && remotePayload.weeks)) {
+          const prevActiveTab = state.activeTab;
+          state = {
+            ...state,
+            rules: { ...DEFAULT_RULES, ...(remotePayload.rules || {}) },
+            agents: Array.isArray(remotePayload.agents) && remotePayload.agents.length > 0 ? remotePayload.agents : state.agents,
+            weeks: Array.isArray(remotePayload.weeks) && remotePayload.weeks.length > 0 ? remotePayload.weeks : state.weeks,
+            activeTab: isAdmin() ? (remotePayload.activeTab || prevActiveTab) : (state.weeks.some(w => w.id === prevActiveTab) ? prevActiveTab : getDefaultActiveWeekId()),
+            updatedAt: remoteTs || Date.now()
+          };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e) {
+            // Ignore storage errors
+          }
+          renderAll();
+          if (notifyOnUpdate) {
+            showToast(currentLang === 'bn' ? 'ক্লাউড থেকে সর্বশেষ ডাটা সিংক হয়েছে' : 'Synced latest data from cloud');
+          }
+          return true;
         }
       } catch (err) {
-        console.error('Failed to save state:', err);
+        if (notifyOnUpdate) {
+          showToast(currentLang === 'bn' ? 'ক্লাউড সিংক করা যায়নি' : 'Could not sync with cloud', 'error');
+        }
+      }
+      return false;
+    }
+
+    async function manualSyncCloud(showFeedback = true) {
+      const icon = document.getElementById('sync-icon');
+      if (icon) icon.classList.add('fa-spin');
+      try {
+        loadState();
+        if (!state.weeks.some(w => w.id === state.activeTab) && state.activeTab !== 'monthly_summary') {
+          state.activeTab = getDefaultActiveWeekId();
+        }
+        const activeWk = state.weeks.find(w => w.id === state.activeTab);
+        if (activeWk) syncCalendarToWeek(activeWk);
+
+        let synced = false;
+        if (isCloudEnabled()) {
+          if (isAdmin()) {
+            await pushStateToCloud();
+          }
+          synced = await pullStateFromCloud(false);
+        }
+        renderAll();
+        if (showFeedback) {
+          showToast(
+            synced
+              ? (currentLang === 'bn' ? 'ক্লাউড থেকে নতুন ডাটা আপডেট হয়েছে' : 'Updated with latest cloud data')
+              : (currentLang === 'bn' ? 'ডাটা রিফ্রেশ ও সিংক সম্পন্ন' : 'Data refreshed & synced')
+          );
+        }
+      } finally {
+        if (icon) icon.classList.remove('fa-spin');
       }
     }
 
+    function setupCloudPolling() {
+      if (cloudPollTimer) {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = null;
+      }
+      if (isCloudEnabled() && cloudAutoPoll) {
+        cloudPollTimer = setInterval(() => {
+          pullStateFromCloud(false);
+        }, 30000);
+      }
+    }
+
+    function openCloudModal() {
+      if (!isAdmin()) return;
+      const urlEl = document.getElementById('cloud-endpoint-input');
+      const pollEl = document.getElementById('cloud-auto-poll-input');
+      if (urlEl) urlEl.value = cloudSyncUrl || '';
+      if (pollEl) pollEl.checked = Boolean(cloudAutoPoll);
+      openModal('cloud-modal');
+    }
+
+    async function saveCloudConfig(event) {
+      event.preventDefault();
+      if (!isAdmin()) return;
+      const urlEl = document.getElementById('cloud-endpoint-input');
+      const pollEl = document.getElementById('cloud-auto-poll-input');
+      cloudSyncUrl = (urlEl ? urlEl.value : '').trim();
+      cloudAutoPoll = pollEl ? Boolean(pollEl.checked) : true;
+
+      try {
+        localStorage.setItem(CLOUD_URL_KEY, cloudSyncUrl);
+        localStorage.setItem(CLOUD_POLL_KEY, String(cloudAutoPoll));
+      } catch (err) {
+        // Ignore storage errors
+      }
+
+      applyStaticTranslations();
+      setupCloudPolling();
+      closeModal('cloud-modal');
+
+      if (isCloudEnabled()) {
+        await pushStateToCloud();
+        await pullStateFromCloud(true);
+      } else {
+        showToast(currentLang === 'bn' ? 'ক্লাউড কানেকশন সেভ হয়েছে' : 'Cloud settings saved');
+      }
+    }
+
+    function clearCloudConfig() {
+      if (!isAdmin()) return;
+      cloudSyncUrl = '';
+      supabaseUrl = '';
+      supabaseAnonKey = '';
+      try {
+        localStorage.removeItem(CLOUD_URL_KEY);
+        localStorage.removeItem(SB_URL_KEY);
+        localStorage.removeItem(SB_KEY_STORAGE);
+      } catch (err) {
+        // Ignore storage errors
+      }
+      setupCloudPolling();
+      applyStaticTranslations();
+      closeModal('cloud-modal');
+      showToast(currentLang === 'bn' ? 'ক্লাউড কানেকশন মুছে ফেলা হয়েছে' : 'Cloud connection cleared', 'info');
+    }
+
     // =========================================================================
-    // 4. RENDERING FUNCTIONS
+    // 3. TAB SWITCHING & RECORD UPDATES
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      const wk = state.weeks.find(w => w.id === tabId);
+      if (wk) {
+        syncCalendarToWeek(wk);
+      }
+      saveState(false);
+      renderAll();
+    }
+
+    function updateRecord(weekId, agentUid, field, rawValue) {
+      if (!isAdmin()) {
+        showToast(currentLang === 'bn' ? 'শুধুমাত্র ভিউ মোডে এডিট করা যাবে না।' : 'Editing is disabled in View Only mode.', 'info');
+        renderAll();
+        return;
+      }
+      const week = state.weeks.find(w => w.id === weekId);
+      if (!week) return;
+
+      if (!week.records[agentUid]) {
+        week.records[agentUid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+      }
+      const parsed = Math.max(0, Number(rawValue) || 0);
+      week.records[agentUid][field] = field === 'leads' ? Math.round(parsed) : parsed;
+
+      saveState(true);
+      renderKPIsAndActiveHeader();
+      renderWeeklyTableOnly(week);
+      renderSalesChart(week);
+      renderCalendarSection();
+    }
+
+    function addNewWeekCycle() {
+      if (!isAdmin()) {
+        showToast(currentLang === 'bn' ? 'শুধুমাত্র ভিউ মোডে নতুন সপ্তাহ তৈরি করা যাবে না।' : 'Adding weeks is disabled in View Only mode.', 'info');
+        return;
+      }
+      const ranges = getMonthWeekRanges(calYear, calMonth);
+      const existingNums = new Set(
+        ranges
+          .filter(r => Boolean(findMatchingWeekRecord(calYear, calMonth, r.weekNum)))
+          .map(r => r.weekNum)
+      );
+      const nextRange = ranges.find(r => !existingNums.has(r.weekNum));
+      const weekNum = nextRange ? nextRange.weekNum : (ranges.length + 1);
+      const newId = `wk_${calYear}_${String(calMonth + 1).padStart(2, '0')}_w${weekNum}_${Date.now().toString().slice(-4)}`;
+
+      const emptyRecords = {};
+      state.agents.forEach(a => {
+        emptyRecords[a.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+      });
+
+      const newWeek = {
+        id: newId,
+        name: `${MONTH_SHORT[calMonth]} W${weekNum} (${calYear})`,
+        dates: nextRange ? nextRange.label : `${MONTH_NAMES[calMonth]} ${calYear}`,
+        records: emptyRecords
+      };
+
+      state.weeks.push(newWeek);
+      state.activeTab = newId;
+      saveState(true);
+      renderAll();
+      showToast(`Added ${newWeek.name}`);
+    }
+
+    function clearCurrentWeekData() {
+      if (!isAdmin()) {
+        showToast(currentLang === 'bn' ? 'শুধুমাত্র ভিউ মোডে ডাটা ক্লিয়ার করা যাবে না।' : 'Clearing data is disabled in View Only mode.', 'info');
+        return;
+      }
+      const week = state.weeks.find(w => w.id === state.activeTab);
+      if (!week) return;
+      state.agents.forEach(a => {
+        week.records[a.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+      });
+      saveState(true);
+      renderAll();
+      showToast(`Zeroed out all entries for ${week.name}`, 'info');
+    }
+
+    // =========================================================================
+    // 4. RENDERING: TABS, HEADER, KPIs, TABLES & CHARTS
     // =========================================================================
     function renderAll() {
-      applyRoleUIState();
       renderCalendarSection();
       renderWeekTabs();
-      renderRulesSummary();
+      renderKPIsAndActiveHeader();
+      renderRulesSummaryList();
 
       const isMonthly = state.activeTab === 'monthly_summary';
-      document.getElementById('weekly-view').classList.toggle('hidden', isMonthly);
-      document.getElementById('monthly-view').classList.toggle('hidden', !isMonthly);
-      document.getElementById('week-toolbar').classList.toggle('hidden', isMonthly || !isAdmin());
+      const weeklyView = document.getElementById('weekly-view');
+      const monthlyView = document.getElementById('monthly-view');
+      const weekToolbar = document.getElementById('week-toolbar');
 
       if (isMonthly) {
+        if (weeklyView) weeklyView.classList.add('hidden');
+        if (monthlyView) monthlyView.classList.remove('hidden');
+        if (weekToolbar) weekToolbar.classList.add('hidden');
         renderMonthlySummary();
       } else {
-        renderWeeklyView();
+        if (weeklyView) weeklyView.classList.remove('hidden');
+        if (monthlyView) monthlyView.classList.add('hidden');
+        if (weekToolbar) weekToolbar.classList.toggle('hidden', !isAdmin());
+        const week = state.weeks.find(w => w.id === state.activeTab) || getWeeksForSelectedMonth(calYear, calMonth)[0] || state.weeks[0];
+        if (week) {
+          state.activeTab = week.id;
+          renderWeeklyTableOnly(week);
+          renderSalesChart(week);
+        }
       }
+      applyRoleUIState();
     }
 
     function renderWeekTabs() {
       const container = document.getElementById('week-tabs');
-      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
-      let html = `
-        <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 text-[11px] font-bold uppercase tracking-wider border border-slate-700/80 mr-1">
-          ${MONTH_SHORT[calMonth]} ${calYear}
-        </span>
-      `;
+      if (!container) return;
 
-      if (monthWeeks.length === 0) {
+      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
+      let html = '';
+
+      monthWeeks.forEach(w => {
+        const isActive = state.activeTab === w.id;
         html += `
-          <span class="text-xs text-slate-400 px-2 py-1">No weeks created yet for ${MONTH_SHORT[calMonth]} ${calYear}</span>
+          <button
+            onclick="switchTab('${w.id}')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
+              isActive
+                ? 'bg-amber-500 text-slate-950 shadow-xs'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+            }"
+          >
+            <span>${escapeHtml(w.name)}</span>
+          </button>
         `;
-      } else {
-        monthWeeks.forEach(week => {
-          const isActive = state.activeTab === week.id;
-          html += `
-            <button
-              onclick="switchTab('${week.id}')"
-              class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer ${
-                isActive
-                  ? 'bg-amber-400 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-              }"
-            >
-              <span>${week.name}</span>
-            </button>
-          `;
-        });
-      }
+      });
 
       const isMonthly = state.activeTab === 'monthly_summary';
+      const monthlyLabel = currentLang === 'bn'
+        ? `${MONTH_SHORT[calMonth]} মাসিক সামারি`
+        : `${MONTH_SHORT[calMonth]} Summary`;
+
       html += `
-        <div class="h-4 w-px bg-slate-700 mx-1"></div>
         <button
           onclick="switchTab('monthly_summary')"
-          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer ${
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
             isMonthly
-              ? 'bg-emerald-500 text-slate-950 shadow-sm'
-              : 'text-emerald-300 hover:bg-slate-800 hover:text-emerald-200'
+              ? 'bg-emerald-500 text-slate-950 shadow-xs'
+              : 'text-emerald-300 hover:text-emerald-200 hover:bg-slate-800/80'
           }"
         >
-          <i class="fa-solid fa-chart-pie text-xs"></i>
-          <span>${MONTH_SHORT[calMonth]} Summary</span>
+          <i class="fa-solid fa-layer-group"></i>
+          <span>${monthlyLabel}</span>
         </button>
       `;
 
       container.innerHTML = html;
     }
 
-    function renderRulesSummary() {
-      const r = state.rules;
-      const totalPct = Number((r.tuPercent + r.othersPercent).toFixed(2));
+    function renderKPIsAndActiveHeader() {
+      const titleEl = document.getElementById('active-period-title');
+      const datesEl = document.getElementById('active-period-dates');
+      const captionEl = document.getElementById('active-rule-caption');
 
-      document.getElementById('th-tu-pct').textContent = `(${r.tuPercent}%)`;
-      document.getElementById('th-others-pct').textContent = `(${r.othersPercent}%)`;
-      document.getElementById('th-total-pct').textContent = `(${totalPct}%)`;
-
-      document.getElementById('active-rule-caption').innerHTML = `
-        Target: <strong class="text-slate-700">${r.tuPercent}% TU</strong> + <strong class="text-slate-700">${r.othersPercent}% Others</strong> (${totalPct}% Total)
-        &bull; TU Deficit covered at <strong class="text-slate-700">${r.substitutionRatio}x</strong> excess Others
-        &bull; Base Bonus: <strong class="text-slate-700">${fmtMoney(r.baseBonus)} BDT</strong> (+${r.extraTuRate}/TU, +${r.extraOthersRate}/Others)
-      `;
-
-      document.getElementById('rules-summary-list').innerHTML = `
-        <li class="flex items-start gap-2">
-          <i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i>
-          <span><strong>Minimum Targets:</strong> ${r.tuPercent}% TransUnion &amp; ${r.othersPercent}% Others of assigned leads (${totalPct}% combined).</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i>
-          <span><strong>Base Bonus:</strong> <strong>${fmtMoney(r.baseBonus)} BDT</strong> awarded once combined targets are achieved.</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i>
-          <span><strong>Extra Sales Commission:</strong> <strong>+${r.extraTuRate} BDT</strong> per extra TU sale &amp; <strong>+${r.extraOthersRate} BDT</strong> per net extra Others sale.</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <i class="fa-solid fa-circle-check text-amber-500 mt-0.5"></i>
-          <span><strong>Deficit Substitution:</strong> 1 missing TU sale can be offset by <strong>${r.substitutionRatio}</strong> extra Others sales (after meeting Others target).</span>
-        </li>
-      `;
-    }
-
-    function renderWeeklyView() {
-      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
-      const week = monthWeeks.find(w => w.id === state.activeTab)
-        || state.weeks.find(w => w.id === state.activeTab)
-        || monthWeeks[0];
-
-      if (!week) {
-        const ranges = getMonthWeekRanges(calYear, calMonth);
-        const firstRange = ranges[0];
-        document.getElementById('active-period-title').textContent = `${MONTH_NAMES[calMonth]} ${calYear} — No Active Week`;
-        document.getElementById('active-period-dates').innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${firstRange ? firstRange.label : ''}</span>`;
-        document.getElementById('sales-table-body').innerHTML = `
-          <tr>
-            <td colspan="14" class="py-10 px-4 text-center text-sm text-slate-500">
-              No weekly sheet has been initialized for <strong>${MONTH_NAMES[calMonth]} ${calYear}</strong> yet.
-              ${isAdmin() ? `<button onclick="createOrSelectPeriod(${calYear}, ${calMonth}, 1)" class="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer">+ Create ${MONTH_SHORT[calMonth]} Week 1</button>` : ''}
-            </td>
-          </tr>
-        `;
-        document.getElementById('sales-table-foot').innerHTML = '';
-        updateKPICards({
-          leads: 0, agentCount: state.agents.length, actualSales: 0, targetSales: 0,
-          actualTU: 0, targetTU: 0, actualOthers: 0, targetOthers: 0,
-          achievedCount: 0, totalPeriods: state.agents.length, achievedLabel: `/ ${state.agents.length} employees`,
-          baseBonus: 0, extraBonus: 0, totalBonus: 0
-        });
-        renderWeeklyChart([], [], [], []);
-        return;
+      if (captionEl) {
+        captionEl.textContent = currentLang === 'bn'
+          ? `টার্গেট: ${fmt(state.rules.tuPercent, 1)}% TU + ${fmt(state.rules.othersPercent, 1)}% Others • সমন্বয়: ${fmt(state.rules.substitutionRatio, 1)}x Others / TU ঘাটতি • বেস বোনাস: ${fmtMoney(state.rules.baseBonus)} BDT • অতিরিক্ত: +${fmtMoney(state.rules.extraTuRate)} BDT/TU, +${fmtMoney(state.rules.extraOthersRate)} BDT/Others`
+          : `Targets: ${fmt(state.rules.tuPercent, 1)}% TU + ${fmt(state.rules.othersPercent, 1)}% Others • Substitution: ${fmt(state.rules.substitutionRatio, 1)}x Others per missing TU • Base Bonus: ${fmtMoney(state.rules.baseBonus)} BDT • Extra: +${fmtMoney(state.rules.extraTuRate)} BDT/TU, +${fmtMoney(state.rules.extraOthersRate)} BDT/Others`;
       }
 
-      document.getElementById('active-period-title').textContent = week.name;
-      document.getElementById('active-period-dates').innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${week.dates}</span>`;
-
-      const tbody = document.getElementById('sales-table-body');
-      let rowsHtml = '';
-
-      let sumLeads = 0;
-      let sumTargetTU = 0;
-      let sumTargetOthers = 0;
-      let sumTotalTarget = 0;
-      let sumActualTU = 0;
-      let sumActualOthers = 0;
-      let sumTotalActual = 0;
+      let totalLeads = 0;
+      let totalTarget = 0;
+      let totalTargetTU = 0;
+      let totalTargetOthers = 0;
+      let totalActualTU = 0;
+      let totalActualOthers = 0;
       let achievedCount = 0;
-      let sumExtraTU = 0;
-      let sumExtraOthers = 0;
-      let sumBaseBonus = 0;
-      let sumExtraBonus = 0;
-      let sumTotalBonus = 0;
+      let totalSlots = 0;
+      let totalBaseBonus = 0;
+      let totalExtraBonus = 0;
+      let totalBonus = 0;
 
-      const chartLabels = [];
-      const chartTargetData = [];
-      const chartActualTUData = [];
-      const chartActualOthersData = [];
-
-      const editable = isAdmin();
-
-      state.agents.forEach(agent => {
-        if (!week.records[agent.uid]) {
-          week.records[agent.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+      if (state.activeTab === 'monthly_summary') {
+        const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
+        if (titleEl) titleEl.textContent = `${MONTH_NAMES[calMonth]} ${calYear} — ${currentLang === 'bn' ? 'মাসিক সামারি' : 'Monthly Summary'}`;
+        if (datesEl) {
+          const spanLabel = monthWeeks.length > 0
+            ? `${monthWeeks[0].dates.split('-')[0].trim()} - ${monthWeeks[monthWeeks.length - 1].dates.split('-').pop().trim()}`
+            : `${MONTH_NAMES[calMonth]} ${calYear}`;
+          datesEl.innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${escapeHtml(spanLabel)}</span>`;
         }
-        const rec = week.records[agent.uid];
+
+        monthWeeks.forEach(w => {
+          state.agents.forEach(a => {
+            const m = calculateAgentMetrics(w.records?.[a.uid], state.rules);
+            totalLeads += m.leads;
+            totalTarget += m.totalTarget;
+            totalTargetTU += m.targetTU;
+            totalTargetOthers += m.targetOthers;
+            totalActualTU += m.actualTU;
+            totalActualOthers += m.actualOthers;
+            if (m.achieved) achievedCount++;
+            totalSlots++;
+            totalBaseBonus += m.baseBonus;
+            totalExtraBonus += m.extraBonus;
+            totalBonus += m.totalBonus;
+          });
+        });
+      } else {
+        const week = state.weeks.find(w => w.id === state.activeTab) || getWeeksForSelectedMonth(calYear, calMonth)[0] || state.weeks[0];
+        if (titleEl) titleEl.textContent = week ? week.name : 'Weekly Tracker';
+        if (datesEl) datesEl.innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${escapeHtml(week ? week.dates : '')}</span>`;
+
+        if (week) {
+          state.agents.forEach(a => {
+            const m = calculateAgentMetrics(week.records?.[a.uid], state.rules);
+            totalLeads += m.leads;
+            totalTarget += m.totalTarget;
+            totalTargetTU += m.targetTU;
+            totalTargetOthers += m.targetOthers;
+            totalActualTU += m.actualTU;
+            totalActualOthers += m.actualOthers;
+            if (m.achieved) achievedCount++;
+            totalSlots++;
+            totalBaseBonus += m.baseBonus;
+            totalExtraBonus += m.extraBonus;
+            totalBonus += m.totalBonus;
+          });
+        }
+      }
+
+      const totalActual = totalActualTU + totalActualOthers;
+      const empCount = Math.max(1, state.agents.length);
+      const avgLeads = totalLeads / empCount;
+      const pct = totalTarget > 0 ? Math.min(100, (totalActual / totalTarget) * 100) : 0;
+      const qualRate = totalSlots > 0 ? Math.round((achievedCount / totalSlots) * 100) : 0;
+
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setText('kpi-leads', fmtMoney(totalLeads));
+      setText('kpi-avg-leads', fmt(avgLeads, 1));
+      setText('kpi-actual-sales', fmt(totalActual, 1));
+      setText('kpi-target-sales', fmt(totalTarget, 1));
+      setText('kpi-tu-breakdown', `TU: ${fmt(totalActualTU, 1)} / ${fmt(totalTargetTU, 1)}`);
+      setText('kpi-others-breakdown', `Others: ${fmt(totalActualOthers, 1)} / ${fmt(totalTargetOthers, 1)}`);
+      setText('kpi-achieved-count', String(achievedCount));
+      setText('kpi-achieved-total', currentLang === 'bn' ? `/ ${totalSlots} হিসাব` : `/ ${totalSlots} slots`);
+      setText('kpi-achieved-rate', `${qualRate}%`);
+      setText('kpi-total-bonus', fmtMoney(totalBonus));
+      setText('kpi-base-bonus-split', `Base: ${fmtMoney(totalBaseBonus)} BDT`);
+      setText('kpi-extra-bonus-split', `Extra: ${fmtMoney(totalExtraBonus)} BDT`);
+
+      const bar = document.getElementById('kpi-sales-bar');
+      if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function renderWeeklyTableOnly(week) {
+      const tbody = document.getElementById('sales-table-body');
+      const tfoot = document.getElementById('sales-table-foot');
+      if (!tbody || !tfoot || !week) return;
+
+      document.getElementById('th-tu-pct').textContent = `(${fmt(state.rules.tuPercent, 1)}%)`;
+      document.getElementById('th-others-pct').textContent = `(${fmt(state.rules.othersPercent, 1)}%)`;
+      document.getElementById('th-total-pct').textContent = `(${fmt(state.rules.tuPercent + state.rules.othersPercent, 1)}%)`;
+
+      let sumLeads = 0, sumTargetTU = 0, sumTargetOthers = 0, sumTotalTarget = 0;
+      let sumActualTU = 0, sumActualOthers = 0, sumTotalActual = 0;
+      let sumExtraTU = 0, sumExtraOthers = 0, sumBase = 0, sumExtra = 0, sumTotalBonus = 0, achievedCnt = 0;
+
+      const disabledAttr = isAdmin() ? '' : 'disabled';
+      const inputReadOnlyCls = isAdmin() ? 'bg-white' : 'bg-slate-100 text-slate-600 cursor-not-allowed';
+
+      let rowsHtml = '';
+      state.agents.forEach(agent => {
+        const rec = week.records?.[agent.uid] || { leads: 0, actualTU: 0, actualOthers: 0 };
         const m = calculateAgentMetrics(rec, state.rules);
 
         sumLeads += m.leads;
@@ -2053,589 +2295,280 @@
         sumActualTU += m.actualTU;
         sumActualOthers += m.actualOthers;
         sumTotalActual += m.totalActual;
-        if (m.achieved) achievedCount++;
         sumExtraTU += m.extraTU;
         sumExtraOthers += m.extraOthers;
-        sumBaseBonus += m.baseBonus;
-        sumExtraBonus += m.extraBonus;
+        sumBase += m.baseBonus;
+        sumExtra += m.extraBonus;
         sumTotalBonus += m.totalBonus;
+        if (m.achieved) achievedCnt++;
 
-        chartLabels.push(`${agent.name.split(' ')[0]} (${agent.empId})`);
-        chartTargetData.push(Number(m.totalTarget.toFixed(2)));
-        chartActualTUData.push(m.actualTU);
-        chartActualOthersData.push(m.actualOthers);
+        const badgeHtml = m.achieved
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check"></i> Achieved</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Not Achieved</span>`;
 
-        const statusBadge = m.achieved
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check text-[10px]"></i> Achieved</span>`
-          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Not Achieved</span>`;
-
-        const insightColor =
-          m.insightType === 'success' ? 'text-emerald-600' :
-          m.insightType === 'sub' ? 'text-amber-600 font-medium' :
-          m.insightType === 'miss' ? 'text-rose-500' : 'text-slate-400';
-
-        const inputAttr = editable ? '' : 'disabled title="View Only Mode"';
-        const inputStyle = editable
-          ? 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500'
-          : 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed';
+        const insightColor = m.insightType === 'sub'
+          ? 'text-sky-700 font-medium'
+          : m.insightType === 'success'
+            ? 'text-emerald-700'
+            : 'text-slate-500';
 
         rowsHtml += `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="py-3 px-4 sticky left-0 bg-white z-10 border-r border-slate-100">
-              <div class="font-semibold text-slate-900">${agent.name}</div>
-              <div class="text-[11px] text-slate-400">ID: ${agent.empId}</div>
+              <div class="font-semibold text-slate-900">${escapeHtml(agent.name)}</div>
+              <div class="text-[11px] text-slate-400">ID: ${escapeHtml(agent.empId)}</div>
             </td>
-            <td class="py-2.5 px-3 text-center bg-indigo-50/25">
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value="${rec.leads}"
-                ${inputAttr}
-                onchange="updateCell('${week.id}', '${agent.uid}', 'leads', this.value)"
-                class="w-20 text-center font-semibold rounded-lg border px-2 py-1.5 text-sm ${inputStyle}"
-              />
+            <td class="py-2.5 px-3 text-center bg-indigo-50/30">
+              <input type="number" min="0" step="1" value="${m.leads}" ${disabledAttr}
+                onchange="updateRecord('${week.id}', '${agent.uid}', 'leads', this.value)"
+                class="w-20 rounded-lg border border-indigo-200 ${inputReadOnlyCls} px-2 py-1 text-center text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </td>
-            <td class="py-3 px-3 text-right text-slate-600 font-medium">${fmt(m.targetTU, 1)}</td>
-            <td class="py-3 px-3 text-right text-slate-600 font-medium">${fmt(m.targetOthers, 1)}</td>
+            <td class="py-3 px-3 text-right text-slate-600">${fmt(m.targetTU, 1)}</td>
+            <td class="py-3 px-3 text-right text-slate-600">${fmt(m.targetOthers, 1)}</td>
             <td class="py-3 px-3 text-right font-bold text-slate-800">${fmt(m.totalTarget, 1)}</td>
-            <td class="py-2.5 px-3 text-center bg-sky-50/25">
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value="${rec.actualTU}"
-                ${inputAttr}
-                onchange="updateCell('${week.id}', '${agent.uid}', 'actualTU', this.value)"
-                class="w-20 text-center font-semibold rounded-lg border px-2 py-1.5 text-sm ${inputStyle}"
-              />
+            <td class="py-2.5 px-3 text-center bg-sky-50/40">
+              <input type="number" min="0" step="0.5" value="${m.actualTU}" ${disabledAttr}
+                onchange="updateRecord('${week.id}', '${agent.uid}', 'actualTU', this.value)"
+                class="w-20 rounded-lg border border-sky-200 ${inputReadOnlyCls} px-2 py-1 text-center text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </td>
-            <td class="py-2.5 px-3 text-center bg-sky-50/25">
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value="${rec.actualOthers}"
-                ${inputAttr}
-                onchange="updateCell('${week.id}', '${agent.uid}', 'actualOthers', this.value)"
-                class="w-20 text-center font-semibold rounded-lg border px-2 py-1.5 text-sm ${inputStyle}"
-              />
+            <td class="py-2.5 px-3 text-center bg-sky-50/40">
+              <input type="number" min="0" step="0.5" value="${m.actualOthers}" ${disabledAttr}
+                onchange="updateRecord('${week.id}', '${agent.uid}', 'actualOthers', this.value)"
+                class="w-20 rounded-lg border border-sky-200 ${inputReadOnlyCls} px-2 py-1 text-center text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </td>
             <td class="py-3 px-3 text-right font-bold text-slate-900">${fmt(m.totalActual, 1)}</td>
-            <td class="py-2.5 px-3 text-center">
-              <div>${statusBadge}</div>
-              <div class="text-[10px] mt-1 ${insightColor} leading-tight">${m.insight}</div>
+            <td class="py-3 px-3 text-center">
+              <div class="flex flex-col items-center gap-1">
+                ${badgeHtml}
+                <span class="text-[11px] leading-tight ${insightColor}">${escapeHtml(m.insight)}</span>
+              </div>
             </td>
-            <td class="py-3 px-3 text-right text-slate-600">${fmt(m.extraTU, 1)}</td>
-            <td class="py-3 px-3 text-right text-slate-600">${fmt(m.extraOthers, 1)}</td>
-            <td class="py-3 px-3 text-right text-slate-700 font-medium">${fmtMoney(m.baseBonus)}</td>
-            <td class="py-3 px-3 text-right text-slate-700 font-medium">${fmtMoney(m.extraBonus)}</td>
-            <td class="py-3 px-4 text-right font-extrabold ${m.totalBonus > 0 ? 'text-emerald-700 bg-amber-50/50' : 'text-slate-400'}">
-              ${fmtMoney(m.totalBonus)}
-            </td>
+            <td class="py-3 px-3 text-right text-slate-700">${fmt(m.extraTU, 1)}</td>
+            <td class="py-3 px-3 text-right text-slate-700">${fmt(m.extraOthers, 1)}</td>
+            <td class="py-3 px-3 text-right text-slate-700">${fmtMoney(m.baseBonus)}</td>
+            <td class="py-3 px-3 text-right text-slate-700">${fmtMoney(m.extraBonus)}</td>
+            <td class="py-3 px-4 text-right font-extrabold bg-amber-50/60 ${m.totalBonus > 0 ? 'text-amber-700' : 'text-slate-500'}">${fmtMoney(m.totalBonus)}</td>
           </tr>
         `;
       });
 
       tbody.innerHTML = rowsHtml;
 
-      document.getElementById('sales-table-foot').innerHTML = `
+      tfoot.innerHTML = `
         <tr>
-          <td class="py-3.5 px-4 sticky left-0 bg-slate-900 z-10">Total / Summary</td>
+          <td class="py-3.5 px-4 sticky left-0 bg-slate-900 z-10">${currentLang === 'bn' ? 'মোট / সামারি' : 'Total / Summary'}</td>
           <td class="py-3.5 px-3 text-center">${fmtMoney(sumLeads)}</td>
           <td class="py-3.5 px-3 text-right">${fmt(sumTargetTU, 1)}</td>
           <td class="py-3.5 px-3 text-right">${fmt(sumTargetOthers, 1)}</td>
           <td class="py-3.5 px-3 text-right">${fmt(sumTotalTarget, 1)}</td>
-          <td class="py-3.5 px-3 text-center">${fmt(sumActualTU, 1)}</td>
-          <td class="py-3.5 px-3 text-center">${fmt(sumActualOthers, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(sumActualTU, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(sumActualOthers, 1)}</td>
           <td class="py-3.5 px-3 text-right">${fmt(sumTotalActual, 1)}</td>
-          <td class="py-3.5 px-3 text-center text-amber-300">${achievedCount} / ${state.agents.length} Achieved</td>
+          <td class="py-3.5 px-3 text-center text-amber-300">${achievedCnt} / ${state.agents.length} Achieved</td>
           <td class="py-3.5 px-3 text-right">${fmt(sumExtraTU, 1)}</td>
           <td class="py-3.5 px-3 text-right">${fmt(sumExtraOthers, 1)}</td>
-          <td class="py-3.5 px-3 text-right">${fmtMoney(sumBaseBonus)}</td>
-          <td class="py-3.5 px-3 text-right">${fmtMoney(sumExtraBonus)}</td>
-          <td class="py-3.5 px-4 text-right text-amber-400 text-sm">${fmtMoney(sumTotalBonus)} BDT</td>
+          <td class="py-3.5 px-3 text-right">${fmtMoney(sumBase)}</td>
+          <td class="py-3.5 px-3 text-right">${fmtMoney(sumExtra)}</td>
+          <td class="py-3.5 px-4 text-right text-amber-400 font-extrabold">${fmtMoney(sumTotalBonus)} BDT</td>
         </tr>
       `;
-
-      updateKPICards({
-        leads: sumLeads,
-        agentCount: state.agents.length,
-        actualSales: sumTotalActual,
-        targetSales: sumTotalTarget,
-        actualTU: sumActualTU,
-        targetTU: sumTargetTU,
-        actualOthers: sumActualOthers,
-        targetOthers: sumTargetOthers,
-        achievedCount,
-        totalPeriods: state.agents.length,
-        achievedLabel: `/ ${state.agents.length} employees`,
-        baseBonus: sumBaseBonus,
-        extraBonus: sumExtraBonus,
-        totalBonus: sumTotalBonus
-      });
-
-      renderWeeklyChart(chartLabels, chartTargetData, chartActualTUData, chartActualOthersData);
     }
 
-    function renderMonthlySummary() {
-      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
-      const ranges = getMonthWeekRanges(calYear, calMonth);
-      const firstDates = (monthWeeks[0]?.dates || ranges[0]?.label || '').split('-')[0]?.trim() || '';
-      const lastDates = (monthWeeks[monthWeeks.length - 1]?.dates || ranges[ranges.length - 1]?.label || '').split('-')[1]?.trim() || '';
-      document.getElementById('active-period-title').textContent = `${MONTH_NAMES[calMonth]} ${calYear} Summary (${monthWeeks.length} Weeks)`;
-      document.getElementById('active-period-dates').innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${firstDates} - ${lastDates}</span>`;
-
-      const agentTotals = {};
-      state.agents.forEach(a => {
-        agentTotals[a.uid] = {
-          agent: a,
-          leads: 0,
-          targetTU: 0,
-          targetOthers: 0,
-          totalTarget: 0,
-          actualTU: 0,
-          actualOthers: 0,
-          totalActual: 0,
-          weeksAchieved: 0,
-          baseBonus: 0,
-          extraBonus: 0,
-          totalBonus: 0
-        };
-      });
-
-      let grandLeads = 0;
-      let grandTargetTU = 0;
-      let grandTargetOthers = 0;
-      let grandTotalTarget = 0;
-      let grandActualTU = 0;
-      let grandActualOthers = 0;
-      let grandTotalActual = 0;
-      let grandAchievedSlots = 0;
-      let grandBaseBonus = 0;
-      let grandExtraBonus = 0;
-      let grandTotalBonus = 0;
-
-      let weeksTableHtml = '';
-
-      monthWeeks.forEach(week => {
-        let wLeads = 0, wTarget = 0, wActTU = 0, wActOthers = 0, wAchieved = 0, wBonus = 0;
-
-        state.agents.forEach(agent => {
-          const rec = week.records[agent.uid] || { leads: 0, actualTU: 0, actualOthers: 0 };
-          const m = calculateAgentMetrics(rec, state.rules);
-
-          const agg = agentTotals[agent.uid];
-          agg.leads += m.leads;
-          agg.targetTU += m.targetTU;
-          agg.targetOthers += m.targetOthers;
-          agg.totalTarget += m.totalTarget;
-          agg.actualTU += m.actualTU;
-          agg.actualOthers += m.actualOthers;
-          agg.totalActual += m.totalActual;
-          if (m.achieved) agg.weeksAchieved++;
-          agg.baseBonus += m.baseBonus;
-          agg.extraBonus += m.extraBonus;
-          agg.totalBonus += m.totalBonus;
-
-          wLeads += m.leads;
-          wTarget += m.totalTarget;
-          wActTU += m.actualTU;
-          wActOthers += m.actualOthers;
-          if (m.achieved) wAchieved++;
-          wBonus += m.totalBonus;
-
-          grandLeads += m.leads;
-          grandTargetTU += m.targetTU;
-          grandTargetOthers += m.targetOthers;
-          grandTotalTarget += m.totalTarget;
-          grandActualTU += m.actualTU;
-          grandActualOthers += m.actualOthers;
-          grandTotalActual += m.totalActual;
-          if (m.achieved) grandAchievedSlots++;
-          grandBaseBonus += m.baseBonus;
-          grandExtraBonus += m.extraBonus;
-          grandTotalBonus += m.totalBonus;
-        });
-
-        weeksTableHtml += `
-          <tr onclick="switchTab('${week.id}')" class="hover:bg-amber-50/60 cursor-pointer transition">
-            <td class="py-3 px-4">
-              <div class="font-semibold text-slate-900">${week.name}</div>
-              <div class="text-[11px] text-slate-400">${week.dates}</div>
-            </td>
-            <td class="py-3 px-3 text-right font-medium text-slate-700">${fmtMoney(wLeads)}</td>
-            <td class="py-3 px-3 text-right text-slate-600">${fmt(wTarget, 1)}</td>
-            <td class="py-3 px-3 text-right text-slate-700">${fmt(wActTU, 1)}</td>
-            <td class="py-3 px-3 text-right text-slate-700">${fmt(wActOthers, 1)}</td>
-            <td class="py-3 px-3 text-center">
-              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${wAchieved > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
-                ${wAchieved} / ${state.agents.length}
-              </span>
-            </td>
-            <td class="py-3 px-4 text-right font-bold text-slate-900">${fmtMoney(wBonus)} BDT</td>
-          </tr>
+    function renderRulesSummaryList() {
+      const list = document.getElementById('rules-summary-list');
+      if (!list) return;
+      const r = state.rules;
+      list.innerHTML = currentLang === 'bn'
+        ? `
+          <li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-500 mt-0.5"></i><span><strong>TransUnion টার্গেট:</strong> অ্যাসাইন করা লিডের <strong>${fmt(r.tuPercent, 1)}%</strong>।</span></li>
+          <li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-500 mt-0.5"></i><span><strong>Others টার্গেট:</strong> অ্যাসাইন করা লিডের <strong>${fmt(r.othersPercent, 1)}%</strong> (মোট <strong>${fmt(r.tuPercent + r.othersPercent, 1)}%</strong>)।</span></li>
+          <li class="flex items-start gap-2"><i class="fa-solid fa-repeat text-sky-500 mt-0.5"></i><span><strong>সমন্বয় হার:</strong> ১টি TU ঘাটতির জন্য <strong>${fmt(r.substitutionRatio, 1)}</strong> টি অতিরিক্ত Others সেলস লাগবে।</span></li>
+          <li class="flex items-start gap-2"><i class="fa-solid fa-coins text-amber-500 mt-0.5"></i><span><strong>বোনাস রেট:</strong> বেস <strong>${fmtMoney(r.baseBonus)} BDT</strong> + অতিরিক্ত <strong>${fmtMoney(r.extraTuRate)} BDT/TU</strong> ও <strong>${fmtMoney(r.extraOthersRate)} BDT/Others</strong>।</span></li>
+        `
+        : `
+          <li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-500 mt-0.5"></i><span><strong>TU Target:</strong> <strong>${fmt(r.tuPercent, 1)}%</strong> of assigned leads.</span></li>
+          <li class="flex items-start gap-2"><i class="fa-solid fa-check-circle text-emerald-500 mt-0.5"></i><span><strong>Others Target:</strong> <strong>${fmt(r.othersPercent, 1)}%</strong> of assigned leads (<strong>${fmt(r.tuPercent + r.othersPercent, 1)}%</strong> combined).</span></li>
+          <li class="flex items-start gap-2"><i class="fa-solid fa-repeat text-sky-500 mt-0.5"></i><span><strong>Substitution:</strong> <strong>${fmt(r.substitutionRatio, 1)}</strong> extra Others per 1 missing TU.</span></li>
+          <li class="flex items-start gap-2"><i class="fa-solid fa-coins text-amber-500 mt-0.5"></i><span><strong>Bonus Payout:</strong> <strong>${fmtMoney(r.baseBonus)} BDT</strong> base + <strong>${fmtMoney(r.extraTuRate)} BDT/TU</strong> &amp; <strong>${fmtMoney(r.extraOthersRate)} BDT/Others</strong>.</span></li>
         `;
-      });
+    }
 
-      if (monthWeeks.length === 0) {
-        weeksTableHtml = `
-          <tr>
-            <td colspan="7" class="py-8 px-4 text-center text-xs text-slate-500">
-              No weeks recorded yet for ${MONTH_NAMES[calMonth]} ${calYear}.
-            </td>
-          </tr>
-        `;
+    function renderSalesChart(week) {
+      const canvas = document.getElementById('salesChart');
+      if (!canvas || typeof Chart === 'undefined' || !week) return;
+
+      const labels = state.agents.map(a => a.name.split(' ')[0]);
+      const targets = state.agents.map(a => calculateAgentMetrics(week.records?.[a.uid], state.rules).totalTarget);
+      const actualTU = state.agents.map(a => calculateAgentMetrics(week.records?.[a.uid], state.rules).actualTU);
+      const actualOthers = state.agents.map(a => calculateAgentMetrics(week.records?.[a.uid], state.rules).actualOthers);
+
+      if (salesChartInstance) {
+        salesChartInstance.destroy();
       }
 
-      document.getElementById('monthly-weeks-body').innerHTML = weeksTableHtml;
-
-      let agentRowsHtml = '';
-      const chartNames = [];
-      const chartBonuses = [];
-
-      state.agents.forEach(agent => {
-        const agg = agentTotals[agent.uid];
-        chartNames.push(`${agent.name.split(' ')[0]} (${agent.empId})`);
-        chartBonuses.push(Math.round(agg.totalBonus));
-
-        agentRowsHtml += `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4 sticky left-0 bg-white z-10 border-r border-slate-100">
-              <div class="font-semibold text-slate-900">${agent.name}</div>
-              <div class="text-[11px] text-slate-400">ID: ${agent.empId}</div>
-            </td>
-            <td class="py-3 px-3 text-right font-medium">${fmtMoney(agg.leads)}</td>
-            <td class="py-3 px-3 text-right text-slate-600">${fmt(agg.targetTU, 1)}</td>
-            <td class="py-3 px-3 text-right text-slate-600">${fmt(agg.targetOthers, 1)}</td>
-            <td class="py-3 px-3 text-right font-semibold text-slate-800">${fmt(agg.totalTarget, 1)}</td>
-            <td class="py-3 px-3 text-right bg-sky-50/25 font-medium text-sky-900">${fmt(agg.actualTU, 1)}</td>
-            <td class="py-3 px-3 text-right bg-sky-50/25 font-medium text-sky-900">${fmt(agg.actualOthers, 1)}</td>
-            <td class="py-3 px-3 text-right font-bold text-slate-900">${fmt(agg.totalActual, 1)}</td>
-            <td class="py-3 px-3 text-center">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${agg.weeksAchieved > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
-                ${agg.weeksAchieved} / ${monthWeeks.length} wks
-              </span>
-            </td>
-            <td class="py-3 px-3 text-right text-slate-700">${fmtMoney(agg.baseBonus)}</td>
-            <td class="py-3 px-3 text-right text-slate-700">${fmtMoney(agg.extraBonus)}</td>
-            <td class="py-3 px-4 text-right font-extrabold ${agg.totalBonus > 0 ? 'text-emerald-700 bg-amber-50/50' : 'text-slate-400'}">
-              ${fmtMoney(agg.totalBonus)}
-            </td>
-          </tr>
-        `;
-      });
-
-      document.getElementById('monthly-agent-body').innerHTML = agentRowsHtml;
-
-      const totalSlots = state.agents.length * monthWeeks.length;
-      document.getElementById('monthly-agent-foot').innerHTML = `
-        <tr>
-          <td class="py-3.5 px-4 sticky left-0 bg-slate-900 z-10">Total / Summary</td>
-          <td class="py-3.5 px-3 text-right">${fmtMoney(grandLeads)}</td>
-          <td class="py-3.5 px-3 text-right">${fmt(grandTargetTU, 1)}</td>
-          <td class="py-3.5 px-3 text-right">${fmt(grandTargetOthers, 1)}</td>
-          <td class="py-3.5 px-3 text-right">${fmt(grandTotalTarget, 1)}</td>
-          <td class="py-3.5 px-3 text-right">${fmt(grandActualTU, 1)}</td>
-          <td class="py-3.5 px-3 text-right">${fmt(grandActualOthers, 1)}</td>
-          <td class="py-3.5 px-3 text-right">${fmt(grandTotalActual, 1)}</td>
-          <td class="py-3.5 px-3 text-center text-amber-300">${grandAchievedSlots} / ${totalSlots}</td>
-          <td class="py-3.5 px-3 text-right">${fmtMoney(grandBaseBonus)}</td>
-          <td class="py-3.5 px-3 text-right">${fmtMoney(grandExtraBonus)}</td>
-          <td class="py-3.5 px-4 text-right text-amber-400 text-sm">${fmtMoney(grandTotalBonus)} BDT</td>
-        </tr>
-      `;
-
-      updateKPICards({
-        leads: grandLeads,
-        agentCount: state.agents.length,
-        actualSales: grandTotalActual,
-        targetSales: grandTotalTarget,
-        actualTU: grandActualTU,
-        targetTU: grandTargetTU,
-        actualOthers: grandActualOthers,
-        targetOthers: grandTargetOthers,
-        achievedCount: grandAchievedSlots,
-        totalPeriods: totalSlots,
-        achievedLabel: `/ ${totalSlots} employee-wks`,
-        baseBonus: grandBaseBonus,
-        extraBonus: grandExtraBonus,
-        totalBonus: grandTotalBonus
-      });
-
-      renderMonthlyBonusChart(chartNames, chartBonuses);
-    }
-
-    function updateKPICards(data) {
-      document.getElementById('kpi-leads').textContent = fmtMoney(data.leads);
-      const avgLeads = data.agentCount > 0 ? (data.leads / data.agentCount) : 0;
-      document.getElementById('kpi-avg-leads').textContent = fmt(avgLeads, 1);
-
-      document.getElementById('kpi-actual-sales').textContent = fmt(data.actualSales, 1);
-      document.getElementById('kpi-target-sales').textContent = fmt(data.targetSales, 1);
-      const pct = data.targetSales > 0 ? Math.min(100, (data.actualSales / data.targetSales) * 100) : 0;
-      document.getElementById('kpi-sales-bar').style.width = `${pct}%`;
-      document.getElementById('kpi-tu-breakdown').textContent = `TU: ${fmt(data.actualTU, 1)} / ${fmt(data.targetTU, 1)}`;
-      document.getElementById('kpi-others-breakdown').textContent = `Others: ${fmt(data.actualOthers, 1)} / ${fmt(data.targetOthers, 1)}`;
-
-      document.getElementById('kpi-achieved-count').textContent = data.achievedCount;
-      document.getElementById('kpi-achieved-total').textContent = data.achievedLabel;
-      const qualRate = data.totalPeriods > 0 ? ((data.achievedCount / data.totalPeriods) * 100) : 0;
-      document.getElementById('kpi-achieved-rate').textContent = `${fmt(qualRate, 1)}%`;
-
-      document.getElementById('kpi-total-bonus').textContent = fmtMoney(data.totalBonus);
-      document.getElementById('kpi-base-bonus-split').textContent = `Base: ${fmtMoney(data.baseBonus)} BDT`;
-      document.getElementById('kpi-extra-bonus-split').textContent = `Extra: ${fmtMoney(data.extraBonus)} BDT`;
-    }
-
-    // =========================================================================
-    // 5. CHARTS (Chart.js)
-    // =========================================================================
-    function renderWeeklyChart(labels, targetData, tuData, othersData) {
-      const ctx = document.getElementById('salesChart').getContext('2d');
-      if (salesChartInstance) salesChartInstance.destroy();
-
-      salesChartInstance = new Chart(ctx, {
+      salesChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
           labels,
           datasets: [
-            {
-              label: 'Total Target Sales',
-              data: targetData,
-              backgroundColor: '#94a3b8',
-              borderRadius: 6
-            },
-            {
-              label: 'Actual TransUnion (TU)',
-              data: tuData,
-              backgroundColor: '#0284c7',
-              borderRadius: 6,
-              stack: 'actual'
-            },
-            {
-              label: 'Actual Others',
-              data: othersData,
-              backgroundColor: '#f59e0b',
-              borderRadius: 6,
-              stack: 'actual'
-            }
+            { label: 'Total Target', data: targets, backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: 'Actual TU', data: actualTU, backgroundColor: '#0284c7', borderRadius: 6 },
+            { label: 'Actual Others', data: actualOthers, backgroundColor: '#f59e0b', borderRadius: 6 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } }
-            }
-          },
           scales: {
-            y: {
-              beginAtZero: true,
-              grid: { color: '#f1f5f9' },
-              ticks: { font: { family: 'Inter', size: 11 } }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { font: { family: 'Inter', size: 11 } }
-            }
+            y: { beginAtZero: true }
           }
         }
       });
     }
 
-    function renderMonthlyBonusChart(labels, bonuses) {
-      const ctx = document.getElementById('monthlyBonusChart').getContext('2d');
-      if (monthlyBonusChartInstance) monthlyBonusChartInstance.destroy();
+    function renderMonthlySummary() {
+      const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
+      const agentBody = document.getElementById('monthly-agent-body');
+      const agentFoot = document.getElementById('monthly-agent-foot');
+      const weeksBody = document.getElementById('monthly-weeks-body');
+      if (!agentBody || !agentFoot || !weeksBody) return;
 
-      monthlyBonusChartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels,
-          datasets: [{
-            data: bonuses.some(b => b > 0) ? bonuses : [1],
-            backgroundColor: bonuses.some(b => b > 0)
-              ? ['#f59e0b', '#0284c7', '#10b981', '#6366f1', '#ec4899', '#8b5cf6']
-              : ['#e2e8f0'],
-            borderWidth: 2,
-            borderColor: '#ffffff'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } }
-            },
-            tooltip: {
-              callbacks: {
-                label: (ctx) => bonuses.some(b => b > 0)
-                  ? ` ${ctx.label}: ${fmtMoney(ctx.raw)} BDT`
-                  : ' No bonuses earned yet'
-              }
-            }
+      let mSumLeads = 0, mSumTargetTU = 0, mSumTargetOthers = 0, mSumTotalTarget = 0;
+      let mSumActTU = 0, mSumActOthers = 0, mSumTotalAct = 0;
+      let mSumAchieved = 0, mSumBase = 0, mSumExtra = 0, mSumBonus = 0;
+
+      let agentRowsHtml = '';
+      const bonusPerAgent = [];
+
+      state.agents.forEach(agent => {
+        let leads = 0, tTU = 0, tOthers = 0, tTotal = 0, aTU = 0, aOthers = 0, achWeeks = 0, baseB = 0, extraB = 0, totB = 0;
+        monthWeeks.forEach(w => {
+          const m = calculateAgentMetrics(w.records?.[agent.uid], state.rules);
+          leads += m.leads;
+          tTU += m.targetTU;
+          tOthers += m.targetOthers;
+          tTotal += m.totalTarget;
+          aTU += m.actualTU;
+          aOthers += m.actualOthers;
+          if (m.achieved) achWeeks++;
+          baseB += m.baseBonus;
+          extraB += m.extraBonus;
+          totB += m.totalBonus;
+        });
+
+        const totAct = aTU + aOthers;
+        mSumLeads += leads;
+        mSumTargetTU += tTU;
+        mSumTargetOthers += tOthers;
+        mSumTotalTarget += tTotal;
+        mSumActTU += aTU;
+        mSumActOthers += aOthers;
+        mSumTotalAct += totAct;
+        mSumAchieved += achWeeks;
+        mSumBase += baseB;
+        mSumExtra += extraB;
+        mSumBonus += totB;
+        bonusPerAgent.push(totB);
+
+        agentRowsHtml += `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 sticky left-0 bg-white font-semibold text-slate-900">${escapeHtml(agent.name)} <span class="text-xs text-slate-400">(${escapeHtml(agent.empId)})</span></td>
+            <td class="py-3 px-3 text-right">${fmtMoney(leads)}</td>
+            <td class="py-3 px-3 text-right text-slate-600">${fmt(tTU, 1)}</td>
+            <td class="py-3 px-3 text-right text-slate-600">${fmt(tOthers, 1)}</td>
+            <td class="py-3 px-3 text-right font-bold">${fmt(tTotal, 1)}</td>
+            <td class="py-3 px-3 text-right bg-sky-50/30 font-semibold">${fmt(aTU, 1)}</td>
+            <td class="py-3 px-3 text-right bg-sky-50/30 font-semibold">${fmt(aOthers, 1)}</td>
+            <td class="py-3 px-3 text-right font-bold">${fmt(totAct, 1)}</td>
+            <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800">${achWeeks} / ${monthWeeks.length}</span></td>
+            <td class="py-3 px-3 text-right">${fmtMoney(baseB)}</td>
+            <td class="py-3 px-3 text-right">${fmtMoney(extraB)}</td>
+            <td class="py-3 px-4 text-right font-extrabold bg-amber-50/60 text-amber-700">${fmtMoney(totB)}</td>
+          </tr>
+        `;
+      });
+
+      agentBody.innerHTML = agentRowsHtml;
+      const totalPossibleSlots = monthWeeks.length * state.agents.length;
+      agentFoot.innerHTML = `
+        <tr>
+          <td class="py-3.5 px-4 sticky left-0 bg-slate-900">${currentLang === 'bn' ? 'মাসিক মোট' : 'Monthly Total'}</td>
+          <td class="py-3.5 px-3 text-right">${fmtMoney(mSumLeads)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(mSumTargetTU, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(mSumTargetOthers, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(mSumTotalTarget, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(mSumActTU, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(mSumActOthers, 1)}</td>
+          <td class="py-3.5 px-3 text-right">${fmt(mSumTotalAct, 1)}</td>
+          <td class="py-3.5 px-3 text-center text-amber-300">${mSumAchieved} / ${totalPossibleSlots}</td>
+          <td class="py-3.5 px-3 text-right">${fmtMoney(mSumBase)}</td>
+          <td class="py-3.5 px-3 text-right">${fmtMoney(mSumExtra)}</td>
+          <td class="py-3.5 px-4 text-right text-amber-400 font-extrabold">${fmtMoney(mSumBonus)} BDT</td>
+        </tr>
+      `;
+
+      let weeksHtml = '';
+      monthWeeks.forEach(w => {
+        let wLeads = 0, wTarget = 0, wTU = 0, wOthers = 0, wAch = 0, wBonus = 0;
+        state.agents.forEach(a => {
+          const m = calculateAgentMetrics(w.records?.[a.uid], state.rules);
+          wLeads += m.leads;
+          wTarget += m.totalTarget;
+          wTU += m.actualTU;
+          wOthers += m.actualOthers;
+          if (m.achieved) wAch++;
+          wBonus += m.totalBonus;
+        });
+
+        weeksHtml += `
+          <tr onclick="switchTab('${w.id}')" class="hover:bg-amber-50/50 cursor-pointer transition">
+            <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(w.name)} <span class="block text-[11px] font-normal text-slate-400">${escapeHtml(w.dates)}</span></td>
+            <td class="py-3 px-3 text-right">${fmtMoney(wLeads)}</td>
+            <td class="py-3 px-3 text-right">${fmt(wTarget, 1)}</td>
+            <td class="py-3 px-3 text-right">${fmt(wTU, 1)}</td>
+            <td class="py-3 px-3 text-right">${fmt(wOthers, 1)}</td>
+            <td class="py-3 px-3 text-center font-semibold">${wAch} / ${state.agents.length}</td>
+            <td class="py-3 px-4 text-right font-bold text-amber-700">${fmtMoney(wBonus)} BDT</td>
+          </tr>
+        `;
+      });
+      weeksBody.innerHTML = weeksHtml || `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">No weeks in selected month</td></tr>`;
+
+      const bonusCanvas = document.getElementById('monthlyBonusChart');
+      if (bonusCanvas && typeof Chart !== 'undefined') {
+        if (monthlyBonusChartInstance) monthlyBonusChartInstance.destroy();
+        monthlyBonusChartInstance = new Chart(bonusCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: state.agents.map(a => a.name.split(' ')[0]),
+            datasets: [{
+              data: bonusPerAgent,
+              backgroundColor: ['#f59e0b', '#0284c7', '#10b981', '#6366f1', '#ec4899', '#8b5cf6']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false
           }
-        }
-      });
+        });
+      }
     }
 
     // =========================================================================
-    // 6. USER ACTIONS & CRUD HANDLERS
+    // 5. MODALS, AGENTS, RULES, SHARE LINKS & CSV EXPORT
     // =========================================================================
-    function switchTab(tabId) {
-      state.activeTab = tabId;
-      if (tabId !== 'monthly_summary') {
-        const wk = state.weeks.find(w => w.id === tabId);
-        if (wk) syncCalendarToWeek(wk);
-      }
-      saveState();
-      renderAll();
-    }
-
-    function updateCell(weekId, agentUid, field, rawValue) {
-      if (!isAdmin()) {
-        showToast('View Only mode: editing is disabled', 'info');
-        renderAll();
-        return;
-      }
-      const week = state.weeks.find(w => w.id === weekId);
-      if (!week) return;
-      if (!week.records[agentUid]) {
-        week.records[agentUid] = { leads: 0, actualTU: 0, actualOthers: 0 };
-      }
-      const val = Math.max(0, parseFloat(rawValue) || 0);
-      week.records[agentUid][field] = val;
-      saveState();
-      renderAll();
-    }
-
-    function clearCurrentWeekData() {
-      if (!isAdmin()) return;
-      const week = state.weeks.find(w => w.id === state.activeTab);
-      if (!week) return;
-      state.agents.forEach(a => {
-        week.records[a.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
-      });
-      saveState();
-      renderAll();
-      showToast(`Cleared all entries for ${week.name}`, 'info');
-    }
-
-    function addNewWeekCycle() {
-      if (!isAdmin()) {
-        showToast('Switch to Admin Mode to add a new week', 'info');
-        return;
-      }
-      const ranges = getMonthWeekRanges(calYear, calMonth);
-      const existingInMonth = getWeeksForSelectedMonth(calYear, calMonth);
-      if (existingInMonth.length < ranges.length) {
-        const nextMissingRange = ranges.find(r => !findMatchingWeekRecord(calYear, calMonth, r.weekNum));
-        if (nextMissingRange) {
-          createOrSelectPeriod(calYear, calMonth, nextMissingRange.weekNum);
-          return;
-        }
-      }
-
-      const nextWeekNum = existingInMonth.length + 1;
-      const newId = `wk_${calYear}_${String(calMonth + 1).padStart(2, '0')}_w${nextWeekNum}`;
-      const emptyRecords = {};
-      state.agents.forEach(a => {
-        emptyRecords[a.uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
-      });
-
-      let nextLabel = 'Custom Date Range';
-      const lastWeekInMonth = existingInMonth[existingInMonth.length - 1];
-      const lastEndDate = lastWeekInMonth ? parseWeekEndDate(lastWeekInMonth.dates) : null;
-      if (lastEndDate) {
-        const nextStart = new Date(lastEndDate.getFullYear(), lastEndDate.getMonth(), lastEndDate.getDate() + 1);
-        const nextEnd = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() + 6);
-        nextLabel = `${formatShortDate(nextStart)} - ${formatShortDate(nextEnd)}`;
-      }
-      const nextName = `${MONTH_SHORT[calMonth]} W${nextWeekNum} (${calYear})`;
-
-      state.weeks.push({
-        id: newId,
-        name: nextName,
-        dates: nextLabel,
-        records: emptyRecords
-      });
-      state.activeTab = newId;
-      saveState();
-      renderAll();
-      showToast(`Added ${nextName} (${nextLabel})`);
-    }
-
     function openModal(id) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.remove('hidden');
       el.classList.add('flex');
     }
 
     function closeModal(id) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
-    }
-
-    function openShareModal() {
-      if (!isAdmin()) {
-        showToast('Only Admin can view or share Access Links.', 'info');
-        return;
-      }
-      populateAccessLinks();
-      openModal('share-modal');
-    }
-
-    function populateAccessLinks() {
-      const includePeriod = document.getElementById('include-period-in-link')?.checked;
-      const baseUrl = new URL(window.location.href);
-      baseUrl.searchParams.delete('role');
-      baseUrl.searchParams.delete('period');
-
-      const adminUrl = new URL(baseUrl.toString());
-      adminUrl.searchParams.set('role', 'admin');
-      if (includePeriod) adminUrl.searchParams.set('period', state.activeTab);
-
-      const viewUrl = new URL(baseUrl.toString());
-      viewUrl.searchParams.set('role', 'view');
-      if (includePeriod) viewUrl.searchParams.set('period', state.activeTab);
-
-      const adminInput = document.getElementById('admin-url-input');
-      const viewInput = document.getElementById('view-only-url-input');
-      if (adminInput) adminInput.value = adminUrl.toString();
-      if (viewInput) viewInput.value = viewUrl.toString();
-
-      const adminBtn = document.getElementById('switch-to-admin-btn');
-      const viewBtn = document.getElementById('switch-to-view-btn');
-      const desc = document.getElementById('modal-current-role-desc');
-      if (adminBtn && viewBtn && desc) {
-        if (isAdmin()) {
-          adminBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-amber-500 text-slate-950 shadow-2xs';
-          viewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
-          desc.innerHTML = 'You are currently in <strong>Admin Mode</strong> (full editing &amp; management enabled).';
-        } else {
-          adminBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
-          viewBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-sky-600 text-white shadow-2xs';
-          desc.innerHTML = 'You are currently in <strong>View Only Mode</strong> (read-only access active).';
-        }
-      }
-    }
-
-    function copyAccessLink(roleType) {
-      const input = document.getElementById(roleType === 'admin' ? 'admin-url-input' : 'view-only-url-input');
-      if (!input) return;
-      input.select();
-      input.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast(roleType === 'admin' ? 'Admin Link copied to clipboard!' : 'View Only Link copied to clipboard!');
-      } catch (err) {
-        showToast('Could not copy automatically — please copy from the box', 'info');
-      }
     }
 
     function openRulesModal() {
@@ -2649,30 +2582,30 @@
       openModal('rules-modal');
     }
 
-    function saveRules(e) {
-      e.preventDefault();
+    function saveRules(event) {
+      event.preventDefault();
       if (!isAdmin()) return;
       state.rules = {
-        tuPercent: parseFloat(document.getElementById('rule-tu-pct').value) || 0,
-        othersPercent: parseFloat(document.getElementById('rule-others-pct').value) || 0,
-        substitutionRatio: Math.max(0.1, parseFloat(document.getElementById('rule-sub-ratio').value) || 1.5),
-        baseBonus: parseFloat(document.getElementById('rule-base-bonus').value) || 0,
-        extraTuRate: parseFloat(document.getElementById('rule-extra-tu').value) || 0,
-        extraOthersRate: parseFloat(document.getElementById('rule-extra-others').value) || 0
+        tuPercent: Math.max(0, Number(document.getElementById('rule-tu-pct').value) || 0),
+        othersPercent: Math.max(0, Number(document.getElementById('rule-others-pct').value) || 0),
+        substitutionRatio: Math.max(0.1, Number(document.getElementById('rule-sub-ratio').value) || 1.5),
+        baseBonus: Math.max(0, Number(document.getElementById('rule-base-bonus').value) || 0),
+        extraTuRate: Math.max(0, Number(document.getElementById('rule-extra-tu').value) || 0),
+        extraOthersRate: Math.max(0, Number(document.getElementById('rule-extra-others').value) || 0)
       };
-      saveState();
+      saveState(true);
       closeModal('rules-modal');
       renderAll();
-      showToast('Rules updated & all bonuses recalculated');
+      showToast(currentLang === 'bn' ? 'রুলস আপডেট ও হিসাব সম্পন্ন হয়েছে' : 'Rules saved & recalculated');
     }
 
     function restoreDefaultRules() {
       if (!isAdmin()) return;
       state.rules = JSON.parse(JSON.stringify(DEFAULT_RULES));
-      openRulesModal();
-      saveState();
+      saveState(true);
+      closeModal('rules-modal');
       renderAll();
-      showToast('Restored default Golden Tech IT bonus rules', 'info');
+      showToast(currentLang === 'bn' ? 'ডিফল্ট রুলস পুনরুদ্ধার হয়েছে' : 'Default rules restored');
     }
 
     function openAgentsModal() {
@@ -2683,56 +2616,56 @@
 
     function renderAgentsList() {
       const container = document.getElementById('agents-list-container');
-      container.innerHTML = state.agents.map(agent => `
-        <div class="flex items-center justify-between px-4 py-2.5 bg-white hover:bg-slate-50">
+      if (!container) return;
+      container.innerHTML = state.agents.map(a => `
+        <div class="px-4 py-2.5 flex items-center justify-between bg-white text-sm">
           <div>
-            <div class="text-sm font-semibold text-slate-900">${agent.name}</div>
-            <div class="text-xs text-slate-400">Employee ID: ${agent.empId}</div>
+            <span class="font-semibold text-slate-900">${escapeHtml(a.name)}</span>
+            <span class="ml-2 text-xs text-slate-400">ID: ${escapeHtml(a.empId)}</span>
           </div>
-          ${state.agents.length > 1 ? `
-            <button onclick="removeAgent('${agent.uid}')" title="Remove Employee" class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer">
-              <i class="fa-solid fa-trash-can text-xs"></i>
-            </button>
-          ` : ''}
+          <button type="button" onclick="removeAgent('${a.uid}')" class="text-rose-500 hover:text-rose-700 text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
         </div>
       `).join('');
     }
 
-    function addAgent(e) {
-      e.preventDefault();
+    function addAgent(event) {
+      event.preventDefault();
       if (!isAdmin()) return;
       const nameInput = document.getElementById('new-agent-name');
       const idInput = document.getElementById('new-agent-id');
-      const name = nameInput.value.trim();
-      const empId = idInput.value.trim();
+      const name = (nameInput.value || '').trim();
+      const empId = (idInput.value || '').trim();
       if (!name || !empId) return;
 
-      const uid = `ag_${Date.now()}`;
+      const uid = `ag_${empId}_${Date.now().toString().slice(-3)}`;
       state.agents.push({ uid, name, empId });
       state.weeks.forEach(w => {
-        w.records[uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+        if (!w.records[uid]) {
+          w.records[uid] = { leads: 0, actualTU: 0, actualOthers: 0 };
+        }
       });
 
       nameInput.value = '';
       idInput.value = '';
-      saveState();
+      saveState(true);
       renderAgentsList();
       renderAll();
-      showToast(`Added employee ${name} (${empId})`);
+      showToast(`Added ${name} (${empId})`);
     }
 
     function removeAgent(uid) {
       if (!isAdmin()) return;
-      if (state.agents.length <= 1) return;
-      const target = state.agents.find(a => a.uid === uid);
+      if (state.agents.length <= 1) {
+        showToast(currentLang === 'bn' ? 'অন্তত ১ জন কর্মী থাকতে হবে' : 'At least one employee is required', 'error');
+        return;
+      }
       state.agents = state.agents.filter(a => a.uid !== uid);
-      state.weeks.forEach(w => {
-        delete w.records[uid];
-      });
-      saveState();
+      saveState(true);
       renderAgentsList();
       renderAll();
-      showToast(`Removed ${target ? target.name : 'employee'}`, 'info');
+      showToast(currentLang === 'bn' ? 'কর্মী তালিকা থেকে বাদ দেওয়া হয়েছে' : 'Employee removed');
     }
 
     function openEditWeekModal() {
@@ -2744,17 +2677,17 @@
       openModal('edit-week-modal');
     }
 
-    function saveWeekMeta(e) {
-      e.preventDefault();
+    function saveWeekMeta(event) {
+      event.preventDefault();
       if (!isAdmin()) return;
       const week = state.weeks.find(w => w.id === state.activeTab);
       if (!week) return;
-      week.name = document.getElementById('edit-week-name').value.trim() || week.name;
-      week.dates = document.getElementById('edit-week-dates').value.trim() || week.dates;
-      saveState();
+      week.name = (document.getElementById('edit-week-name').value || '').trim() || week.name;
+      week.dates = (document.getElementById('edit-week-dates').value || '').trim() || week.dates;
+      saveState(true);
       closeModal('edit-week-modal');
       renderAll();
-      showToast('Updated week details');
+      showToast(currentLang === 'bn' ? 'সপ্তাহের তথ্য আপডেট হয়েছে' : 'Week details updated');
     }
 
     function openResetModal() {
@@ -2764,126 +2697,185 @@
 
     function confirmResetDefaults() {
       if (!isAdmin()) return;
-      localStorage.removeItem(STORAGE_KEY);
       state = {
         rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
         agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
         weeks: JSON.parse(JSON.stringify(DEFAULT_WEEKS)),
-        activeTab: 'dec_w2',
-        calendarCollapsed: false
+        activeTab: getDefaultActiveWeekId(),
+        calendarCollapsed: false,
+        updatedAt: Date.now()
       };
-      calYear = 2026;
-      calMonth = 11;
-      saveState();
+      const activeWk = state.weeks.find(w => w.id === state.activeTab);
+      if (activeWk) syncCalendarToWeek(activeWk);
+      saveState(true);
       closeModal('reset-modal');
       renderAll();
-      showToast('Restored all Google Sheet defaults');
+      showToast(currentLang === 'bn' ? 'ডিফল্ট ডাটা পুনরুদ্ধার হয়েছে' : 'Reset to Google Sheet defaults');
     }
 
-    // =========================================================================
-    // 7. CSV EXPORT & TOAST NOTIFICATIONS
-    // =========================================================================
+    function openShareModal() {
+      if (!isAdmin()) return;
+      const adminBtn = document.getElementById('switch-to-admin-btn');
+      const viewBtn = document.getElementById('switch-to-view-btn');
+      if (adminBtn && viewBtn) {
+        adminBtn.className = isAdmin()
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+        viewBtn.className = !isAdmin()
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+      }
+      populateAccessLinks();
+      openModal('share-modal');
+    }
+
+    function buildRoleUrl(role) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('role', role);
+        const includePeriod = document.getElementById('include-period-in-link');
+        if (includePeriod && includePeriod.checked && state.activeTab) {
+          url.searchParams.set('period', state.activeTab);
+        } else {
+          url.searchParams.delete('period');
+        }
+        return url.toString();
+      } catch (err) {
+        return `?role=${role}`;
+      }
+    }
+
+    function populateAccessLinks() {
+      const viewInput = document.getElementById('view-only-url-input');
+      const adminInput = document.getElementById('admin-url-input');
+      if (viewInput) viewInput.value = buildRoleUrl('view');
+      if (adminInput) adminInput.value = buildRoleUrl('admin');
+    }
+
+    function copyAccessLink(role) {
+      const input = document.getElementById(role === 'view' ? 'view-only-url-input' : 'admin-url-input');
+      if (!input) return;
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        // Ignore clipboard errors in restricted iframes
+      }
+      showToast(role === 'view'
+        ? (currentLang === 'bn' ? 'ভিউ অনলি লিংক কপি হয়েছে' : 'View Only link copied')
+        : (currentLang === 'bn' ? 'অ্যাডমিন লিংক কপি হয়েছে' : 'Admin link copied'));
+    }
+
     function exportCurrentCSV() {
-      let csvRows = [];
-      let filename = 'GoldenTechIT_Sales_Bonus.csv';
-
+      const rows = [];
       if (state.activeTab === 'monthly_summary') {
-        filename = `GoldenTechIT_${MONTH_SHORT[calMonth]}_${calYear}_Summary.csv`;
         const monthWeeks = getWeeksForSelectedMonth(calYear, calMonth);
-        csvRows.push([
-          'Employee Name', 'ID', 'Total Leads', 'Target TU', 'Target Others',
-          'Total Target', 'Actual TU', 'Actual Others', 'Total Actual',
-          'Weeks Achieved', 'Base Bonus (BDT)', 'Extra Bonus (BDT)', 'Total Bonus (BDT)'
-        ].join(','));
-
+        rows.push(['Employee Name', 'ID', 'Total Leads', 'Target TU', 'Target Others', 'Total Target', 'Actual TU', 'Actual Others', 'Total Actual', 'Weeks Achieved', 'Base Bonus (BDT)', 'Extra Bonus (BDT)', 'Total Bonus (BDT)']);
         state.agents.forEach(a => {
-          let leads = 0, tTU = 0, tOth = 0, tTot = 0, aTU = 0, aOth = 0, aTot = 0, wks = 0, bBon = 0, eBon = 0, totBon = 0;
+          let leads = 0, tTU = 0, tOthers = 0, tTot = 0, aTU = 0, aOthers = 0, ach = 0, baseB = 0, extraB = 0, totB = 0;
           monthWeeks.forEach(w => {
-            const m = calculateAgentMetrics(w.records[a.uid], state.rules);
-            leads += m.leads; tTU += m.targetTU; tOth += m.targetOthers; tTot += m.totalTarget;
-            aTU += m.actualTU; aOth += m.actualOthers; aTot += m.totalActual;
-            if (m.achieved) wks++;
-            bBon += m.baseBonus; eBon += m.extraBonus; totBon += m.totalBonus;
+            const m = calculateAgentMetrics(w.records?.[a.uid], state.rules);
+            leads += m.leads; tTU += m.targetTU; tOthers += m.targetOthers; tTot += m.totalTarget;
+            aTU += m.actualTU; aOthers += m.actualOthers;
+            if (m.achieved) ach++;
+            baseB += m.baseBonus; extraB += m.extraBonus; totB += m.totalBonus;
           });
-          csvRows.push([
-            `"${a.name}"`, a.empId, leads, fmt(tTU), fmt(tOth), fmt(tTot),
-            fmt(aTU), fmt(aOth), fmt(aTot), `${wks}/${monthWeeks.length}`,
-            Math.round(bBon), Math.round(eBon), Math.round(totBon)
-          ].join(','));
+          rows.push([a.name, a.empId, leads, fmt(tTU, 1), fmt(tOthers, 1), fmt(tTot, 1), fmt(aTU, 1), fmt(aOthers, 1), fmt(aTU + aOthers, 1), `${ach}/${monthWeeks.length}`, Math.round(baseB), Math.round(extraB), Math.round(totB)]);
         });
       } else {
-        const week = state.weeks.find(w => w.id === state.activeTab) || getWeeksForSelectedMonth(calYear, calMonth)[0];
-        if (!week) return;
-        filename = `GoldenTechIT_${week.name.replace(/\s+/g, '_')}.csv`;
-        csvRows.push([
-          'Employee Name', 'ID', 'Leads Assigned', 'Target TU Sales', 'Target Others Sales',
-          'Total Target Sales', 'Actual TU Sales', 'Actual Others Sales', 'Actual Total Sales',
-          'Target Status', 'Extra TU Sales', 'Extra Others Sales',
-          'Base Bonus (BDT)', 'Extra Sales Bonus (BDT)', 'Total Bonus (BDT)'
-        ].join(','));
-
+        const week = state.weeks.find(w => w.id === state.activeTab) || state.weeks[0];
+        rows.push(['Employee Name', 'ID', 'Leads Assigned', 'Target TU', 'Target Others', 'Total Target', 'Actual TU', 'Actual Others', 'Total Actual', 'Status', 'Extra TU', 'Extra Others', 'Base Bonus (BDT)', 'Extra Bonus (BDT)', 'Total Bonus (BDT)']);
         state.agents.forEach(a => {
-          const m = calculateAgentMetrics(week.records[a.uid], state.rules);
-          csvRows.push([
-            `"${a.name}"`, a.empId, m.leads, fmt(m.targetTU), fmt(m.targetOthers), fmt(m.totalTarget),
-            fmt(m.actualTU), fmt(m.actualOthers), fmt(m.totalActual),
-            m.achieved ? 'Achieved' : 'Not Achieved',
-            fmt(m.extraTU), fmt(m.extraOthers),
-            Math.round(m.baseBonus), Math.round(m.extraBonus), Math.round(m.totalBonus)
-          ].join(','));
+          const m = calculateAgentMetrics(week?.records?.[a.uid], state.rules);
+          rows.push([a.name, a.empId, m.leads, fmt(m.targetTU, 1), fmt(m.targetOthers, 1), fmt(m.totalTarget, 1), fmt(m.actualTU, 1), fmt(m.actualOthers, 1), fmt(m.totalActual, 1), m.achieved ? 'Achieved' : 'Not Achieved', fmt(m.extraTU, 1), fmt(m.extraOthers, 1), Math.round(m.baseBonus), Math.round(m.extraBonus), Math.round(m.totalBonus)]);
         });
       }
 
-      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const csvContent = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `golden_tech_it_${state.activeTab}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast(`Exported ${filename}`);
+      showToast(currentLang === 'bn' ? 'CSV ডাউনলোড হয়েছে' : 'CSV exported');
     }
 
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
-      const colors = type === 'info'
-        ? 'bg-slate-800 text-white border-slate-700'
-        : 'bg-emerald-600 text-white border-emerald-500';
-      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all duration-300 ${colors}`;
-      toast.innerHTML = `<i class="fa-solid ${type === 'info' ? 'fa-circle-info' : 'fa-circle-check'}"></i><span>${message}</span>`;
+      const palette = type === 'error'
+        ? 'bg-rose-900 text-rose-100 border-rose-700'
+        : type === 'info'
+          ? 'bg-slate-900 text-sky-200 border-slate-700'
+          : 'bg-slate-900 text-emerald-300 border-slate-700';
+      toast.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-lg transition ${palette}`;
+      toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(6px)';
-        setTimeout(() => toast.remove(), 300);
+        toast.remove();
       }, 2800);
     }
 
-    // Initialize Application
-    window.addEventListener('DOMContentLoaded', () => {
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 6. APPLICATION STARTUP
+    // =========================================================================
+    (function initApp() {
       detectInitialLanguage();
       detectInitialRole();
+      loadCloudConfig();
       loadState();
-      state.activeTab = getDefaultActiveWeekId();
+
       try {
         const params = new URLSearchParams(window.location.search);
         const periodParam = params.get('period');
         if (periodParam && (periodParam === 'monthly_summary' || state.weeks.some(w => w.id === periodParam))) {
           state.activeTab = periodParam;
+        } else {
+          state.activeTab = getDefaultActiveWeekId();
         }
       } catch (err) {
-        // Ignore URL search error
+        state.activeTab = getDefaultActiveWeekId();
       }
-      if (state.activeTab !== 'monthly_summary') {
-        const activeWeekObj = state.weeks.find(w => w.id === state.activeTab);
-        if (activeWeekObj) syncCalendarToWeek(activeWeekObj);
+
+      const activeWeek = state.weeks.find(w => w.id === state.activeTab);
+      if (activeWeek) {
+        syncCalendarToWeek(activeWeek);
+      } else {
+        calYear = 2026;
+        calMonth = 11;
       }
+
       applyStaticTranslations();
+      applyRoleUIState();
       renderAll();
-    });
+      setupCloudPolling();
+
+      if (isCloudEnabled()) {
+        pullStateFromCloud(false);
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) {
+          loadState();
+          renderAll();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
