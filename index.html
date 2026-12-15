@@ -1459,32 +1459,32 @@
     }
 
     function applyRoleUIState() {
-      const adminMode = isAdmin();
-      const badgeBtn = document.getElementById('role-toggle-btn');
-      const roleIcon = document.getElementById('role-icon');
-      const roleLabel = document.getElementById('role-label');
-      const banner = document.getElementById('view-only-banner');
-
-      if (badgeBtn && roleIcon && roleLabel) {
-        if (adminMode) {
-          badgeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30';
-          roleIcon.className = 'fa-solid fa-shield-halved text-emerald-400';
-          roleLabel.textContent = 'Admin Mode';
-          badgeBtn.title = 'Click to switch to View Only preview';
-        } else {
-          badgeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border cursor-default bg-amber-500/20 text-amber-300 border-amber-500/40';
-          roleIcon.className = 'fa-solid fa-eye text-amber-300';
-          roleLabel.textContent = 'View Only';
-          badgeBtn.title = 'View Only Mode';
+      window.addEventListener('DOMContentLoaded', () => {
+        detectInitialLanguage();
+        detectInitialRole();
+        loadState();
+        // Always default to the current running week on load/refresh (unless an explicit ?period= is passed in the URL)
+        const defaultWeekId = getDefaultActiveWeekId();
+        state.activeTab = defaultWeekId;
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const periodParam = params.get('period');
+          if (periodParam && (periodParam === 'monthly_summary' || state.weeks.some(w => w.id === periodParam))) {
+            state.activeTab = periodParam;
+          }
+        } catch (err) {
+          // Ignore URL search error
         }
-      }
-
-      if (banner) {
-        banner.classList.toggle('hidden', adminMode);
-      }
-
-      document.querySelectorAll('.admin-only').forEach(el => {
-        el.classList.toggle('hidden', !adminMode);
+        if (state.activeTab !== 'monthly_summary') {
+          const activeWeekObj = state.weeks.find(w => w.id === state.activeTab) || state.weeks.find(w => w.id === defaultWeekId);
+          if (activeWeekObj) {
+            state.activeTab = activeWeekObj.id;
+            syncCalendarToWeek(activeWeekObj);
+          }
+        }
+        saveState();
+        applyStaticTranslations();
+        renderAll();
       });
     }
 
