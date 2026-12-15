@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -83,11 +83,11 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Golden Tech IT</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              Sales & Bonus Portal
+            <span id="portal-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              সেলস ও বোনাস পোর্টাল
             </span>
           </div>
-          <p class="text-xs text-slate-400">Weekly Target Calculation & Incentive Management</p>
+          <p id="header-subtitle" class="text-xs text-slate-400">সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট</p>
         </div>
       </div>
 
@@ -96,7 +96,7 @@
         <!-- Language Toggle (Bangla / English) -->
         <button id="lang-toggle-btn" onclick="toggleLanguage()" title="Switch between Bangla and English" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
           <i class="fa-solid fa-language"></i>
-          <span id="lang-label">বাংলা</span>
+          <span id="lang-label">English</span>
         </button>
 
         <!-- Role Mode Badge & Quick Switcher -->
@@ -107,22 +107,22 @@
 
         <button id="share-btn" onclick="openShareModal()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs sm:text-sm font-medium border border-amber-500/30 transition cursor-pointer">
           <i class="fa-solid fa-link"></i>
-          <span>Access Links</span>
+          <span id="access-links-label">অ্যাক্সেস লিংক</span>
         </button>
 
         <button id="btn-rules" onclick="openRulesModal()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
           <i class="fa-solid fa-sliders text-amber-400"></i>
-          <span>Rules & Bonus</span>
+          <span id="rules-btn-label">রুলস ও বোনাস</span>
         </button>
 
         <button id="btn-employees" onclick="openAgentsModal()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
           <i class="fa-solid fa-users-gear text-sky-400"></i>
-          <span>Employees</span>
+          <span id="employees-btn-label">কর্মীগণ</span>
         </button>
 
         <button onclick="exportCurrentCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium shadow-sm transition cursor-pointer">
           <i class="fa-solid fa-file-csv"></i>
-          <span class="hidden sm:inline">Export CSV</span>
+          <span id="export-csv-label" class="hidden sm:inline">CSV এক্সপোর্ট</span>
         </button>
 
         <button id="btn-reset" onclick="openResetModal()" title="Reset to Google Sheet Defaults" class="admin-only inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-rose-950/70 text-slate-400 hover:text-rose-300 text-xs sm:text-sm font-medium border border-slate-700 hover:border-rose-800 transition cursor-pointer">
@@ -140,12 +140,12 @@
         <div class="flex items-center gap-2 shrink-0">
           <button onclick="toggleCalendarPanel()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
             <i class="fa-solid fa-calendar-days"></i>
-            <span>Calendar Selector</span>
+            <span id="cal-selector-label">ক্যালেন্ডার সিলেক্টর</span>
             <i id="calendar-chevron" class="fa-solid fa-chevron-down text-[10px]"></i>
           </button>
           <button onclick="addNewWeekCycle()" class="admin-only inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-400 hover:bg-slate-800 transition shrink-0 cursor-pointer">
             <i class="fa-solid fa-plus"></i>
-            <span>New Week</span>
+            <span id="new-week-label">নতুন সপ্তাহ</span>
           </button>
         </div>
       </div>
@@ -162,7 +162,8 @@
           <i class="fa-solid fa-eye"></i>
         </span>
         <div>
-          <strong class="font-bold">View Only Mode Active:</strong> Data editing, rule updates, employee changes, and period resets are locked. You can browse calendars, inspect targets/bonuses, and export CSVs.
+          <strong id="view-banner-strong" class="font-bold">ভিউ অনলি মোড চালু আছে:</strong>
+          <span id="view-banner-text">ডাটা এডিট, রুলস পরিবর্তন, কর্মী যোগ/বাদ এবং রিসেট লক করা আছে। আপনি ক্যালেন্ডার, টার্গেট/বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবেন।</span>
         </div>
       </div>
     </div>
@@ -175,12 +176,13 @@
             <i class="fa-solid fa-calendar-week"></i>
           </div>
           <div>
-            <h2 class="text-sm sm:text-base font-bold text-slate-900">Year, Month & Week Calendar Navigator</h2>
-            <p class="text-[11px] sm:text-xs text-slate-500">Select any Year, Month, and Week to jump between periods or initialize new reporting weeks without losing history.</p>
+            <h2 id="cal-heading" class="text-sm sm:text-base font-bold text-slate-900">বছর, মাস ও সপ্তাহ ক্যালেন্ডার নেভিগেটর</h2>
+            <p id="cal-sub" class="text-[11px] sm:text-xs text-slate-500">যেকোনো বছর, মাস ও সপ্তাহ বেছে নিন অথবা পুরনো ডাটা ঠিক রেখে নতুন সপ্তাহ শুরু করুন।</p>
           </div>
         </div>
         <button onclick="jumpToCurrentDatePeriod()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
-          <i class="fa-solid fa-crosshairs text-sky-600"></i> Jump to Today (Dec 2026)
+          <i class="fa-solid fa-crosshairs text-sky-600"></i>
+          <span id="jump-today-label">বর্তমান সপ্তাহ (Dec 2026)</span>
         </button>
       </div>
 
@@ -189,7 +191,7 @@
         <div class="lg:col-span-5 space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="cal-year-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Year</label>
+              <label id="cal-year-label" for="cal-year-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">বছর</label>
               <select id="cal-year-select" onchange="onCalendarFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
                 <option value="2025">2025</option>
                 <option value="2026" selected>2026</option>
@@ -198,7 +200,7 @@
             </div>
 
             <div>
-              <label for="cal-month-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Month</label>
+              <label id="cal-month-label" for="cal-month-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">মাস</label>
               <select id="cal-month-select" onchange="onCalendarFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
                 <option value="0">January</option>
                 <option value="1">February</option>
@@ -218,7 +220,7 @@
 
           <!-- Week Pills (Week 1 - Week 4 + Monthly Summary) -->
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Week / View in Selected Month</label>
+            <label id="cal-week-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">নির্বাচিত মাসের সপ্তাহ / সামারি</label>
             <div id="cal-week-pills" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <!-- Populated dynamically by JS -->
             </div>
@@ -261,7 +263,7 @@
           </div>
 
           <div class="mt-3 pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>Click any day or week row to select and load that week's sheet.</span>
+            <span id="cal-click-hint">যেকোনো দিন বা সপ্তাহে ক্লিক করে সেই সপ্তাহের শিট দেখুন।</span>
             <span id="mini-cal-week-summary" class="font-semibold text-slate-700"></span>
           </div>
         </div>
@@ -272,27 +274,25 @@
     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <h2 id="active-period-title" class="text-lg sm:text-xl font-bold text-slate-900">Dec Week 1</h2>
+          <h2 id="active-period-title" class="text-lg sm:text-xl font-bold text-slate-900">Dec Week 2</h2>
           <span id="active-period-dates" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
             <i class="fa-regular fa-calendar text-slate-400"></i>
-            <span>06 Dec 2026 - 12 Dec 2026</span>
+            <span>13 Dec 2026 - 19 Dec 2026</span>
           </span>
           <span id="autosave-badge" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-            <i class="fa-solid fa-cloud-check"></i> Saved locally
+            <i class="fa-solid fa-cloud-check"></i> <span id="autosave-badge-text">ব্রাউজারে সেভ হচ্ছে</span>
           </span>
         </div>
-        <p id="active-rule-caption" class="text-xs sm:text-sm text-slate-500 mt-1">
-          Target: <strong class="text-slate-700">4% TU</strong> + <strong class="text-slate-700">6% Others</strong> (10% Total) • TU Deficit covered at <strong class="text-slate-700">1.5x</strong> excess Others • Base Bonus: <strong class="text-slate-700">500 BDT</strong> (+30/TU, +20/Others)
-        </p>
+        <p id="active-rule-caption" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
       </div>
 
       <!-- Quick Date Edit or Quick Fill Controls (Visible on Week Tabs) -->
       <div id="week-toolbar" class="admin-only flex flex-wrap items-center gap-2">
         <button onclick="openEditWeekModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition cursor-pointer">
-          <i class="fa-regular fa-pen-to-square"></i> Edit Week Dates
+          <i class="fa-regular fa-pen-to-square"></i> <span id="edit-dates-label">তারিখ এডিট</span>
         </button>
         <button onclick="clearCurrentWeekData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition cursor-pointer">
-          <i class="fa-solid fa-eraser"></i> Zero Out Week
+          <i class="fa-solid fa-eraser"></i> <span id="zero-out-label">জিরো আউট</span>
         </button>
       </div>
     </div>
@@ -302,17 +302,17 @@
       <!-- KPI 1: Total Leads Assigned -->
       <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Leads Assigned</span>
+          <span id="kpi-leads-title" class="text-xs font-semibold uppercase tracking-wider text-slate-500">মোট লিডস</span>
           <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
             <i class="fa-solid fa-user-plus"></i>
           </div>
         </div>
         <div class="mt-3 flex items-baseline gap-2">
           <span id="kpi-leads" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
-          <span class="text-xs text-slate-400">total leads</span>
+          <span id="kpi-leads-unit" class="text-xs text-slate-400">মোট লিড</span>
         </div>
         <div class="mt-2 text-xs text-slate-500 flex items-center justify-between">
-          <span>Avg per employee:</span>
+          <span id="kpi-avg-leads-label">গড় লিড / কর্মী:</span>
           <span id="kpi-avg-leads" class="font-semibold text-slate-700 tabular-nums">0</span>
         </div>
       </div>
@@ -320,14 +320,14 @@
       <!-- KPI 2: Actual vs Target Sales -->
       <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Actual vs Target Sales</span>
+          <span id="kpi-sales-title" class="text-xs font-semibold uppercase tracking-wider text-slate-500">একচুয়াল বনাম টার্গেট</span>
           <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
             <i class="fa-solid fa-chart-line"></i>
           </div>
         </div>
         <div class="mt-3 flex items-baseline gap-2">
           <span id="kpi-actual-sales" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
-          <span class="text-xs text-slate-400 tabular-nums">/ <span id="kpi-target-sales">0.0</span> target</span>
+          <span class="text-xs text-slate-400 tabular-nums">/ <span id="kpi-target-sales">0.0</span> <span id="kpi-sales-target-suffix">টার্গেট</span></span>
         </div>
         <div class="mt-2.5">
           <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
@@ -343,17 +343,17 @@
       <!-- KPI 3: Targets Achieved -->
       <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Targets Achieved</span>
+          <span id="kpi-achieved-title" class="text-xs font-semibold uppercase tracking-wider text-slate-500">টার্গেট অর্জন</span>
           <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <i class="fa-solid fa-trophy"></i>
           </div>
         </div>
         <div class="mt-3 flex items-baseline gap-2">
           <span id="kpi-achieved-count" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums">0</span>
-          <span id="kpi-achieved-total" class="text-xs text-slate-400 tabular-nums">/ 6 employees</span>
+          <span id="kpi-achieved-total" class="text-xs text-slate-400 tabular-nums">/ 6 কর্মী</span>
         </div>
         <div class="mt-2 text-xs text-slate-500 flex items-center justify-between">
-          <span>Qualification rate:</span>
+          <span id="kpi-qual-rate-label">অর্জনের হার:</span>
           <span id="kpi-achieved-rate" class="font-semibold text-emerald-700 tabular-nums">0%</span>
         </div>
       </div>
@@ -361,7 +361,7 @@
       <!-- KPI 4: Total Bonus Payout -->
       <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl border border-slate-800 p-5 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-amber-300">Total Bonus Payout</span>
+          <span id="kpi-bonus-title" class="text-xs font-semibold uppercase tracking-wider text-amber-300">মোট বোনাস পেআউট</span>
           <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
             <i class="fa-solid fa-bangladeshi-taka-sign"></i>
           </div>
@@ -383,12 +383,12 @@
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/70">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Employee Performance & Bonus Sheet</h3>
-            <p class="text-xs text-slate-500">Edit <strong>Leads</strong>, <strong>Actual TU</strong>, or <strong>Actual Others</strong> directly below — targets & bonuses update automatically.</p>
+            <h3 id="weekly-table-title" class="text-base font-bold text-slate-900">কর্মীদের পারফরম্যান্স ও বোনাস শিট</h3>
+            <p id="weekly-table-desc" class="text-xs text-slate-500">নিচে <strong>Leads</strong>, <strong>Actual TU</strong>, অথবা <strong>Actual Others</strong> পরিবর্তন করলে টার্গেট ও বোনাস স্বয়ংক্রিয়ভাবে আপডেট হবে।</p>
           </div>
           <div class="flex items-center gap-3 text-xs text-slate-500">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Achieved</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Not Achieved</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> <span id="legend-achieved">Achieved</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> <span id="legend-not-achieved">Not Achieved</span></span>
           </div>
         </div>
 
@@ -396,20 +396,20 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th class="py-3 px-4 sticky left-0 bg-slate-100 z-10 min-w-[190px]">Employee Name (ID)</th>
-                <th class="py-3 px-3 text-center min-w-[105px] bg-indigo-50/60 text-indigo-900">Leads Assigned</th>
-                <th class="py-3 px-3 text-right min-w-[85px]">Target TU<br><span class="text-[10px] font-normal text-slate-400" id="th-tu-pct">(4%)</span></th>
-                <th class="py-3 px-3 text-right min-w-[95px]">Target Others<br><span class="text-[10px] font-normal text-slate-400" id="th-others-pct">(6%)</span></th>
-                <th class="py-3 px-3 text-right min-w-[90px]">Total Target<br><span class="text-[10px] font-normal text-slate-400" id="th-total-pct">(10%)</span></th>
-                <th class="py-3 px-3 text-center min-w-[105px] bg-sky-50/70 text-sky-900">Actual TU</th>
-                <th class="py-3 px-3 text-center min-w-[115px] bg-sky-50/70 text-sky-900">Actual Others</th>
-                <th class="py-3 px-3 text-right min-w-[85px]">Total Actual</th>
-                <th class="py-3 px-3 text-center min-w-[155px]">Target Status & Insight</th>
-                <th class="py-3 px-3 text-right min-w-[85px]">Extra TU<br><span class="text-[10px] font-normal text-slate-400">Sales</span></th>
-                <th class="py-3 px-3 text-right min-w-[95px]">Extra Others<br><span class="text-[10px] font-normal text-slate-400">Net Sales</span></th>
-                <th class="py-3 px-3 text-right min-w-[95px]">Base Bonus<br><span class="text-[10px] font-normal text-slate-400">(BDT)</span></th>
-                <th class="py-3 px-3 text-right min-w-[105px]">Extra Bonus<br><span class="text-[10px] font-normal text-slate-400">(BDT)</span></th>
-                <th class="py-3 px-4 text-right min-w-[115px] bg-amber-50/70 text-amber-950">Total Bonus<br><span class="text-[10px] font-normal text-amber-700">(BDT)</span></th>
+                <th id="th-emp-name" class="py-3 px-4 sticky left-0 bg-slate-100 z-10 min-w-[190px]">কর্মীর নাম (ID)</th>
+                <th id="th-leads" class="py-3 px-3 text-center min-w-[105px] bg-indigo-50/60 text-indigo-900">Leads Assigned</th>
+                <th class="py-3 px-3 text-right min-w-[85px]"><span id="th-target-tu">Target TU</span><br><span class="text-[10px] font-normal text-slate-400" id="th-tu-pct">(4%)</span></th>
+                <th class="py-3 px-3 text-right min-w-[95px]"><span id="th-target-others">Target Others</span><br><span class="text-[10px] font-normal text-slate-400" id="th-others-pct">(6%)</span></th>
+                <th class="py-3 px-3 text-right min-w-[90px]"><span id="th-total-target">Total Target</span><br><span class="text-[10px] font-normal text-slate-400" id="th-total-pct">(10%)</span></th>
+                <th id="th-actual-tu" class="py-3 px-3 text-center min-w-[105px] bg-sky-50/70 text-sky-900">Actual TU</th>
+                <th id="th-actual-others" class="py-3 px-3 text-center min-w-[115px] bg-sky-50/70 text-sky-900">Actual Others</th>
+                <th id="th-total-actual" class="py-3 px-3 text-right min-w-[85px]">Total Actual</th>
+                <th id="th-status-insight" class="py-3 px-3 text-center min-w-[155px]">Status &amp; Insight</th>
+                <th class="py-3 px-3 text-right min-w-[85px]"><span id="th-extra-tu">Extra TU</span><br><span class="text-[10px] font-normal text-slate-400">Sales</span></th>
+                <th class="py-3 px-3 text-right min-w-[95px]"><span id="th-extra-others">Extra Others</span><br><span class="text-[10px] font-normal text-slate-400">Net Sales</span></th>
+                <th class="py-3 px-3 text-right min-w-[95px]"><span id="th-base-bonus">Base Bonus</span><br><span class="text-[10px] font-normal text-slate-400">(BDT)</span></th>
+                <th class="py-3 px-3 text-right min-w-[105px]"><span id="th-extra-bonus">Extra Bonus</span><br><span class="text-[10px] font-normal text-slate-400">(BDT)</span></th>
+                <th class="py-3 px-4 text-right min-w-[115px] bg-amber-50/70 text-amber-950"><span id="th-total-bonus">Total Bonus</span><br><span class="text-[10px] font-normal text-amber-700">(BDT)</span></th>
               </tr>
             </thead>
             <tbody id="sales-table-body" class="divide-y divide-slate-200/80 text-sm tabular-nums">
@@ -428,8 +428,8 @@
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <h3 class="text-base font-bold text-slate-900">Target vs. Actual Sales by Employee</h3>
-              <p class="text-xs text-slate-500">Comparison of required total target against actual TU & Others sales</p>
+              <h3 id="weekly-chart-title" class="text-base font-bold text-slate-900">কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস</h3>
+              <p id="weekly-chart-sub" class="text-xs text-slate-500">মোট টার্গেটের সাথে একচুয়াল TU এবং Others সেলসের তুলনা</p>
             </div>
           </div>
           <div class="relative flex-1 min-h-[270px]">
@@ -444,10 +444,10 @@
               <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
                 <i class="fa-solid fa-scale-balanced"></i>
               </div>
-              <h3>Bonus & Substitution Rules</h3>
+              <h3 id="rules-card-title">বোনাস ও সমন্বয় নিয়মাবলি</h3>
             </div>
-            <p class="text-xs text-slate-500 leading-relaxed mb-3">
-              Every employee must achieve both category targets to unlock bonuses. If TransUnion (TU) falls short, surplus Others sales can cover the gap:
+            <p id="rules-card-intro" class="text-xs text-slate-500 leading-relaxed mb-3">
+              বোনাস পেতে প্রতিটি কর্মীকে উভয় ক্যাটাগরির টার্গেট পূরণ করতে হবে। TransUnion (TU) ঘাটতি হলে অতিরিক্ত Others সেলস দিয়ে সমন্বয় করা যাবে:
             </p>
 
             <ul id="rules-summary-list" class="space-y-2.5 text-xs text-slate-700">
@@ -456,11 +456,11 @@
           </div>
 
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
-            <div class="font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-lightbulb text-amber-500"></i> Example (Substitution)
+            <div id="ex-card-title" class="font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
+              <i class="fa-solid fa-lightbulb text-amber-500"></i> উদাহরণ (সমন্বয়)
             </div>
-            <p class="leading-relaxed">
-              If Target TU is <strong>6.0</strong> (Actual <strong>5.0</strong> &rarr; deficit 1.0) and Target Others is <strong>9.0</strong>, the employee needs <strong>1.5</strong> extra Others (10.5 total) to cover the 1.0 TU deficit and still earn the <strong>500 BDT</strong> base bonus.
+            <p id="ex-card-body" class="leading-relaxed">
+              Target TU যদি <strong>6.0</strong> হয় (Actual <strong>5.0</strong> &rarr; ঘাটতি 1.0) এবং Target Others হয় <strong>9.0</strong>, তবে 1.0 TU ঘাটতি পূরণ করতে কর্মীর <strong>1.5</strong> টি অতিরিক্ত Others (মোট 10.5) লাগবে যাতে <strong>500 BDT</strong> বেস বোনাস পাওয়া যায়।
             </p>
           </div>
         </div>
@@ -473,11 +473,11 @@
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Employee-Wise Consolidated Monthly Summary</h3>
-            <p class="text-xs text-slate-500">Aggregated leads, sales, targets achieved, and total bonus earned across all weeks in this cycle.</p>
+            <h3 id="monthly-emp-title" class="text-base font-bold text-slate-900">কর্মীভিত্তিক মাসিক সামারি</h3>
+            <p id="monthly-emp-desc" class="text-xs text-slate-500">এই মাসের সব সপ্তাহের মোট লিড, সেলস, অর্জিত টার্গেট এবং বোনাসের হিসাব।</p>
           </div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
-            <i class="fa-solid fa-layer-group"></i> Multi-Week Rollup
+          <span id="multi-week-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
+            <i class="fa-solid fa-layer-group"></i> মাসিক সমন্বয়
           </span>
         </div>
         <div class="overflow-x-auto">
@@ -492,7 +492,7 @@
                 <th class="py-3 px-3 text-right text-sky-900 bg-sky-50/60">Actual TU</th>
                 <th class="py-3 px-3 text-right text-sky-900 bg-sky-50/60">Actual Others</th>
                 <th class="py-3 px-3 text-right">Total Actual</th>
-                <th class="py-3 px-3 text-center">Weeks Achieved</th>
+                <th id="m-th-weeks-achieved" class="py-3 px-3 text-center">Weeks Achieved</th>
                 <th class="py-3 px-3 text-right">Base Bonus</th>
                 <th class="py-3 px-3 text-right">Extra Bonus</th>
                 <th class="py-3 px-4 text-right bg-amber-50/70 text-amber-950">Total Bonus (BDT)</th>
@@ -508,20 +508,20 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70">
-            <h3 class="text-base font-bold text-slate-900">Week-by-Week Performance Breakdown</h3>
-            <p class="text-xs text-slate-500">Click any week row to jump directly into its detailed sheet</p>
+            <h3 id="monthly-weeks-title" class="text-base font-bold text-slate-900">সপ্তাহভিত্তিক পারফরম্যান্স ব্রেকডাউন</h3>
+            <p id="monthly-weeks-desc" class="text-xs text-slate-500">বিস্তারিত শিট দেখতে যেকোনো সপ্তাহের সারিতে ক্লিক করুন</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  <th class="py-3 px-4">Week Period</th>
-                  <th class="py-3 px-3 text-right">Leads</th>
-                  <th class="py-3 px-3 text-right">Target</th>
-                  <th class="py-3 px-3 text-right">Actual TU</th>
-                  <th class="py-3 px-3 text-right">Actual Others</th>
-                  <th class="py-3 px-3 text-center">Achieved</th>
-                  <th class="py-3 px-4 text-right">Bonus Payout</th>
+                  <th id="m-wth-period" class="py-3 px-4">Week Period</th>
+                  <th id="m-wth-leads" class="py-3 px-3 text-right">Leads</th>
+                  <th id="m-wth-target" class="py-3 px-3 text-right">Target</th>
+                  <th id="m-wth-act-tu" class="py-3 px-3 text-right">Actual TU</th>
+                  <th id="m-wth-act-others" class="py-3 px-3 text-right">Actual Others</th>
+                  <th id="m-wth-achieved" class="py-3 px-3 text-center">Achieved</th>
+                  <th id="m-wth-bonus" class="py-3 px-4 text-right">Bonus Payout</th>
                 </tr>
               </thead>
               <tbody id="monthly-weeks-body" class="divide-y divide-slate-200/80 text-sm tabular-nums"></tbody>
@@ -530,8 +530,8 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col">
-          <h3 class="text-base font-bold text-slate-900 mb-1">Monthly Bonus Distribution</h3>
-          <p class="text-xs text-slate-500 mb-4">Total BDT earned per employee across all weeks</p>
+          <h3 id="monthly-chart-title" class="text-base font-bold text-slate-900 mb-1">মাসিক বোনাস বণ্টন</h3>
+          <p id="monthly-chart-sub" class="text-xs text-slate-500 mb-4">সব সপ্তাহ মিলিয়ে কর্মীপ্রতি মোট BDT বোনাস</p>
           <div class="relative flex-1 min-h-[250px]">
             <canvas id="monthlyBonusChart"></canvas>
           </div>
@@ -544,8 +544,10 @@
   <!-- Footer -->
   <footer class="border-t border-slate-200 bg-white py-4 mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target & Bonus Tracker</span>
-      <span>Data persists automatically in your browser storage • Export CSV anytime</span>
+      <span id="footer-left">&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker</span>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-semibold text-slate-700">Designer by Chaishepru</span>
+      </div>
     </div>
   </footer>
 
@@ -557,7 +559,7 @@
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-sliders text-amber-400"></i>
-          <h3 class="font-bold text-base">Target Ratios & Bonus Rules</h3>
+          <h3 id="rules-modal-title" class="font-bold text-base">টার্গেট রেশিও ও বোনাস রুলস</h3>
         </div>
         <button onclick="closeModal('rules-modal')" class="text-slate-400 hover:text-white cursor-pointer">
           <i class="fa-solid fa-xmark text-lg"></i>
@@ -566,42 +568,42 @@
       <form id="rules-form" onsubmit="saveRules(event)" class="p-6 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">TransUnion (TU) Target (%)</label>
+            <label id="rule-tu-pct-label" class="block text-xs font-semibold text-slate-700 mb-1">TransUnion (TU) Target (%)</label>
             <input type="number" step="0.1" min="0" max="100" id="rule-tu-pct" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Others Target (%)</label>
+            <label id="rule-others-pct-label" class="block text-xs font-semibold text-slate-700 mb-1">Others Target (%)</label>
             <input type="number" step="0.1" min="0" max="100" id="rule-others-pct" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">TU Deficit Substitution Ratio</label>
+            <label id="rule-sub-ratio-label" class="block text-xs font-semibold text-slate-700 mb-1">TU Deficit Substitution Ratio</label>
             <input type="number" step="0.1" min="0.1" id="rule-sub-ratio" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            <p class="text-[11px] text-slate-400 mt-1">Excess Others needed per 1 missing TU</p>
+            <p id="rule-sub-ratio-hint" class="text-[11px] text-slate-400 mt-1">১টি TU ঘাটতির জন্য প্রয়োজনীয় অতিরিক্ত Others</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Base Bonus (BDT)</label>
+            <label id="rule-base-bonus-label" class="block text-xs font-semibold text-slate-700 mb-1">Base Bonus (BDT)</label>
             <input type="number" step="1" min="0" id="rule-base-bonus" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Extra TU Sale Rate (BDT)</label>
+            <label id="rule-extra-tu-label" class="block text-xs font-semibold text-slate-700 mb-1">Extra TU Sale Rate (BDT)</label>
             <input type="number" step="1" min="0" id="rule-extra-tu" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Extra Others Sale Rate (BDT)</label>
+            <label id="rule-extra-others-label" class="block text-xs font-semibold text-slate-700 mb-1">Extra Others Sale Rate (BDT)</label>
             <input type="number" step="1" min="0" id="rule-extra-others" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
         </div>
 
         <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
-          <button type="button" onclick="restoreDefaultRules()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
-            Restore Default Rules
+          <button id="restore-default-rules-btn" type="button" onclick="restoreDefaultRules()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+            ডিফল্ট রুলস ফিরিয়ে আনুন
           </button>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('rules-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-              Cancel
+            <button id="rules-cancel-btn" type="button" onclick="closeModal('rules-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+              বাতিল
             </button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm cursor-pointer">
-              Save & Recalculate
+            <button id="save-recalc-btn" type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm cursor-pointer">
+              সেভ ও হিসাব করুন
             </button>
           </div>
         </div>
@@ -615,7 +617,7 @@
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-users-gear text-sky-400"></i>
-          <h3 class="font-bold text-base">Manage Employees</h3>
+          <h3 id="emp-modal-title" class="font-bold text-base">কর্মী তালিকা পরিচালনা</h3>
         </div>
         <button onclick="closeModal('agents-modal')" class="text-slate-400 hover:text-white cursor-pointer">
           <i class="fa-solid fa-xmark text-lg"></i>
@@ -624,10 +626,10 @@
       <div class="p-6 space-y-5">
         <!-- Add New Employee Form -->
         <form onsubmit="addAgent(event)" class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="new-agent-name" placeholder="Employee Full Name (e.g., Sajib Barua)" required class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <input type="text" id="new-agent-id" placeholder="ID (e.g., 119)" required class="w-full sm:w-28 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input type="text" id="new-agent-name" placeholder="কর্মীর পূর্ণ নাম (যেমন: Sajib Barua)" required class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input type="text" id="new-agent-id" placeholder="ID (যেমন: 119)" required class="w-full sm:w-28 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 cursor-pointer">
-            <i class="fa-solid fa-plus mr-1"></i> Add Employee
+            <i class="fa-solid fa-plus mr-1"></i> <span id="add-emp-btn-label">কর্মী যোগ</span>
           </button>
         </form>
 
@@ -637,8 +639,8 @@
         </div>
 
         <div class="flex justify-end">
-          <button onclick="closeModal('agents-modal')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
-            Done
+          <button id="emp-done-btn" onclick="closeModal('agents-modal')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
+            সম্পন্ন
           </button>
         </div>
       </div>
@@ -649,23 +651,23 @@
   <div id="edit-week-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base">Edit Week Title & Date Range</h3>
+        <h3 id="edit-week-modal-title" class="font-bold text-base">সপ্তাহের নাম ও তারিখ পরিবর্তন</h3>
         <button onclick="closeModal('edit-week-modal')" class="text-slate-400 hover:text-white cursor-pointer">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
       <form onsubmit="saveWeekMeta(event)" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Week Label</label>
+          <label id="edit-week-name-label" class="block text-xs font-semibold text-slate-700 mb-1">সপ্তাহের নাম</label>
           <input type="text" id="edit-week-name" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Date Range</label>
+          <label id="edit-week-dates-label" class="block text-xs font-semibold text-slate-700 mb-1">তারিখের পরিসীমা</label>
           <input type="text" id="edit-week-dates" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('edit-week-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer">Save Changes</button>
+          <button id="edit-week-cancel-btn" type="button" onclick="closeModal('edit-week-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">বাতিল</button>
+          <button id="save-week-changes-btn" type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer">পরিবর্তন সেভ করুন</button>
         </div>
       </form>
     </div>
@@ -679,13 +681,13 @@
           <i class="fa-solid fa-triangle-exclamation text-lg"></i>
         </div>
         <div>
-          <h3 class="font-bold text-slate-900 text-base">Reset to Google Sheet Defaults?</h3>
-          <p class="text-xs text-slate-500">This will restore the original 6 employees, December 2026 weeks, and default bonus rules.</p>
+          <h3 id="reset-modal-title" class="font-bold text-slate-900 text-base">Google Sheet ডিফল্টে রিসেট করবেন?</h3>
+          <p id="reset-modal-desc" class="text-xs text-slate-500">এতে ৬ জন কর্মী, ডিসেম্বর ২০২৬-এর সপ্তাহ এবং ডিফল্ট বোনাস রুলস পুনরুদ্ধার হবে।</p>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
-        <button onclick="confirmResetDefaults()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Yes, Restore Defaults</button>
+        <button id="reset-cancel-btn" onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">বাতিল</button>
+        <button id="confirm-reset-btn" onclick="confirmResetDefaults()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">হ্যাঁ, রিসেট করুন</button>
       </div>
     </div>
   </div>
@@ -697,8 +699,8 @@
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-share-nodes text-amber-400"></i>
           <div>
-            <h3 class="font-bold text-base">Admin & View Only Access Links</h3>
-            <p class="text-[11px] text-slate-400">Share read-only links with staff or keep your full-access admin link</p>
+            <h3 id="share-modal-title" class="font-bold text-base">অ্যাডমিন ও ভিউ অনলি অ্যাক্সেস লিংক</h3>
+            <p id="share-modal-sub" class="text-[11px] text-slate-400">টিমের জন্য রিড-অনলি লিংক শেয়ার করুন বা অ্যাডমিন লিংক সংরক্ষণ করুন</p>
           </div>
         </div>
         <button onclick="closeModal('share-modal')" class="text-slate-400 hover:text-white cursor-pointer">
@@ -710,9 +712,9 @@
         <!-- Current Active Role Switcher -->
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Current Session Role</div>
+            <div id="current-role-label" class="text-xs font-bold uppercase tracking-wider text-slate-500">বর্তমান সেশন রোল</div>
             <div id="modal-current-role-desc" class="text-xs text-slate-700 mt-0.5">
-              You are currently in <strong>Admin Mode</strong> (full editing & management enabled).
+              আপনি বর্তমানে <strong>Admin Mode</strong>-এ আছেন।
             </div>
           </div>
           <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shrink-0">
@@ -732,17 +734,17 @@
               <span class="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center text-xs">
                 <i class="fa-solid fa-eye"></i>
               </span>
-              <span class="font-bold text-sm text-slate-900">View Only Link (Read-Only)</span>
+              <span id="view-link-title" class="font-bold text-sm text-slate-900">ভিউ অনলি লিংক (শুধুমাত্র দেখার জন্য)</span>
             </div>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Safe to Share</span>
+            <span id="safe-to-share-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">শেয়ারযোগ্য</span>
           </div>
-          <p class="text-xs text-slate-600">
-            Viewers can browse Year/Month/Week calendars, check targets & bonuses, and export CSVs — but cannot edit sales, change bonus rules, or add/remove employees.
+          <p id="view-link-desc" class="text-xs text-slate-600">
+            এই লিংক দিয়ে কেউ ঢুকলে ক্যালেন্ডার, টার্গেট ও বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবে — কিন্তু ডাটা এডিট বা রুলস পরিবর্তন করতে পারবে না।
           </p>
           <div class="flex items-center gap-2">
             <input id="view-only-url-input" type="text" readonly class="flex-1 rounded-xl border border-sky-300 bg-white px-3 py-2 text-xs font-mono text-slate-700 focus:outline-none" />
             <button onclick="copyAccessLink('view')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0 transition cursor-pointer">
-              <i class="fa-regular fa-copy mr-1"></i> Copy
+              <i class="fa-regular fa-copy mr-1"></i> <span id="copy-view-link-label">কপি</span>
             </button>
           </div>
         </div>
@@ -754,17 +756,17 @@
               <span class="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center text-xs">
                 <i class="fa-solid fa-shield-halved"></i>
               </span>
-              <span class="font-bold text-sm text-slate-900">Admin Link (Full Edit Access)</span>
+              <span id="admin-link-title" class="font-bold text-sm text-slate-900">অ্যাডমিন লিংক (সম্পূর্ণ এডিট অ্যাক্সেস)</span>
             </div>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950">Restricted</span>
+            <span id="restricted-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950">সংরক্ষিত</span>
           </div>
-          <p class="text-xs text-slate-600">
-            Grants full permission to edit leads & sales, add/remove employees, adjust bonus percentages/rates, and create or reset reporting weeks.
+          <p id="admin-link-desc" class="text-xs text-slate-600">
+            এই লিংক থেকে লিড ও সেলস এডিট, কর্মী যোগ/বাদ, বোনাস রুলস পরিবর্তন এবং নতুন সপ্তাহ তৈরি করা যাবে।
           </p>
           <div class="flex items-center gap-2">
             <input id="admin-url-input" type="text" readonly class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-mono text-slate-700 focus:outline-none" />
             <button onclick="copyAccessLink('admin')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shrink-0 transition cursor-pointer">
-              <i class="fa-regular fa-copy mr-1"></i> Copy
+              <i class="fa-regular fa-copy mr-1"></i> <span id="copy-admin-link-label">কপি</span>
             </button>
           </div>
         </div>
@@ -772,12 +774,12 @@
         <!-- Optional Include Current Period Toggle -->
         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
           <input id="include-period-in-link" type="checkbox" checked onchange="populateAccessLinks()" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
-          <span>Include currently selected week/period in generated links</span>
+          <span id="include-period-label">লিংকের সাথে বর্তমানে নির্বাচিত সপ্তাহ/পিরিয়ড যুক্ত রাখুন</span>
         </label>
 
         <div class="flex justify-end pt-1">
-          <button onclick="closeModal('share-modal')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
-            Close
+          <button id="share-close-btn" onclick="closeModal('share-modal')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
+            বন্ধ করুন
           </button>
         </div>
       </div>
@@ -787,10 +789,11 @@
   <!-- Application Logic -->
   <script>
     // =========================================================================
-    // 1. DEFAULT DATA & BUSINESS RULES (Matches Google Sheet 100%)
+    // 1. DEFAULT DATA, TRANSLATIONS & BUSINESS RULES
     // =========================================================================
     const STORAGE_KEY = 'golden_tech_it_sales_tracker_v1';
     const ROLE_STORAGE_KEY = 'golden_tech_it_role_mode_v1';
+    const LANG_STORAGE_KEY = 'golden_tech_it_lang_v1';
 
     const MONTH_NAMES = [
       'January', 'February', 'March', 'April', 'May', 'June',
@@ -800,6 +803,221 @@
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
     ];
+
+    const I18N = {
+      bn: {
+        langBtn: 'English',
+        portalBadge: 'সেলস ও বোনাস পোর্টাল',
+        subtitle: 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট',
+        accessLinks: 'অ্যাক্সেস লিংক',
+        rulesAndBonus: 'রুলস ও বোনাস',
+        employeesBtn: 'কর্মীগণ',
+        exportCsv: 'CSV এক্সপোর্ট',
+        calendarSelector: 'ক্যালেন্ডার সিলেক্টর',
+        newWeek: 'নতুন সপ্তাহ',
+        viewBannerStrong: 'ভিউ অনলি মোড চালু আছে:',
+        viewBannerText: 'ডাটা এডিট, রুলস পরিবর্তন, কর্মী যোগ/বাদ এবং রিসেট লক করা আছে। আপনি ক্যালেন্ডার, টার্গেট/বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবেন।',
+        calHeading: 'বছর, মাস ও সপ্তাহ ক্যালেন্ডার নেভিগেটর',
+        calSub: 'যেকোনো বছর, মাস ও সপ্তাহ বেছে নিন অথবা পুরনো ডাটা ঠিক রেখে নতুন সপ্তাহ শুরু করুন।',
+        jumpToday: 'বর্তমান সপ্তাহ (Dec 2026)',
+        yearLabel: 'বছর',
+        monthLabel: 'মাস',
+        weekInMonthLabel: 'নির্বাচিত মাসের সপ্তাহ / সামারি',
+        calClickHint: 'যেকোনো দিন বা সপ্তাহে ক্লিক করে সেই সপ্তাহের শিট দেখুন।',
+        savedLocally: 'ব্রাউজারে সেভ হচ্ছে',
+        editDatesBtn: 'তারিখ এডিট',
+        zeroOutBtn: 'জিরো আউট',
+        kpiLeadsTitle: 'মোট লিডস',
+        kpiLeadsUnit: 'মোট লিড',
+        kpiAvgLeads: 'গড় লিড / কর্মী:',
+        kpiSalesTitle: 'একচুয়াল বনাম টার্গেট',
+        kpiSalesTargetSuffix: 'টার্গেট',
+        kpiAchievedTitle: 'টার্গেট অর্জন',
+        kpiQualRate: 'অর্জনের হার:',
+        kpiBonusTitle: 'মোট বোনাস পেআউট',
+        tableTitle: 'কর্মীদের পারফরম্যান্স ও বোনাস শিট',
+        tableDesc: 'নিচে <strong>Leads</strong>, <strong>Actual TU</strong>, অথবা <strong>Actual Others</strong> পরিবর্তন করলে টার্গেট ও বোনাস স্বয়ংক্রিয়ভাবে আপডেট হবে।',
+        achievedLegend: 'Achieved',
+        notAchievedLegend: 'Not Achieved',
+        thEmpName: 'কর্মীর নাম (ID)',
+        thLeads: 'Leads Assigned',
+        thTargetTU: 'Target TU',
+        thTargetOthers: 'Target Others',
+        thTotalTarget: 'Total Target',
+        thActualTU: 'Actual TU',
+        thActualOthers: 'Actual Others',
+        thTotalActual: 'Total Actual',
+        thStatusInsight: 'Status & Insight',
+        thExtraTU: 'Extra TU',
+        thExtraOthers: 'Extra Others',
+        thBaseBonus: 'Base Bonus',
+        thExtraBonus: 'Extra Bonus',
+        thTotalBonus: 'Total Bonus',
+        chartTitle: 'কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস',
+        chartSub: 'মোট টার্গেটের সাথে একচুয়াল TU এবং Others সেলসের তুলনা',
+        rulesCardTitle: 'বোনাস ও সমন্বয় নিয়মাবলি',
+        rulesCardIntro: 'বোনাস পেতে প্রতিটি কর্মীকে উভয় ক্যাটাগরির টার্গেট পূরণ করতে হবে। TransUnion (TU) ঘাটতি হলে অতিরিক্ত Others সেলস দিয়ে সমন্বয় করা যাবে:',
+        exCardTitle: 'উদাহরণ (সমন্বয়)',
+        exCardBody: 'Target TU যদি <strong>6.0</strong> হয় (Actual <strong>5.0</strong> &rarr; ঘাটতি 1.0) এবং Target Others হয় <strong>9.0</strong>, তবে 1.0 TU ঘাটতি পূরণ করতে কর্মীর <strong>1.5</strong> টি অতিরিক্ত Others (মোট 10.5) লাগবে যাতে <strong>500 BDT</strong> বেস বোনাস পাওয়া যায়।',
+        monthlyEmpTitle: 'কর্মীভিত্তিক মাসিক সামারি',
+        monthlyEmpDesc: 'এই মাসের সব সপ্তাহের মোট লিড, সেলস, অর্জিত টার্গেট এবং বোনাসের হিসাব।',
+        multiWeekPill: 'মাসিক সমন্বয়',
+        mThWeeksAchieved: 'Weeks Achieved',
+        monthlyWeeksTitle: 'সপ্তাহভিত্তিক পারফরম্যান্স ব্রেকডাউন',
+        monthlyWeeksDesc: 'বিস্তারিত শিট দেখতে যেকোনো সপ্তাহের সারিতে ক্লিক করুন',
+        mWThPeriod: 'Week Period',
+        mWThLeads: 'Leads',
+        mWThTarget: 'Target',
+        mWThActTU: 'Actual TU',
+        mWThActOthers: 'Actual Others',
+        mWThAchieved: 'Achieved',
+        mWThBonus: 'Bonus Payout',
+        monthlyChartTitle: 'মাসিক বোনাস বণ্টন',
+        monthlyChartSub: 'সব সপ্তাহ মিলিয়ে কর্মীপ্রতি মোট BDT বোনাস',
+        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker',
+        rulesModalTitle: 'টার্গেট রেশিও ও বোনাস রুলস',
+        ruleTuPctLabel: 'TransUnion (TU) Target (%)',
+        ruleOthersPctLabel: 'Others Target (%)',
+        ruleSubRatioLabel: 'TU Deficit Substitution Ratio',
+        ruleSubRatioHint: '১টি TU ঘাটতির জন্য প্রয়োজনীয় অতিরিক্ত Others',
+        ruleBaseBonusLabel: 'Base Bonus (BDT)',
+        ruleExtraTuLabel: 'Extra TU Sale Rate (BDT)',
+        ruleExtraOthersLabel: 'Extra Others Sale Rate (BDT)',
+        restoreDefaultRulesBtn: 'ডিফল্ট রুলস ফিরিয়ে আনুন',
+        cancelBtn: 'বাতিল',
+        saveRecalcBtn: 'সেভ ও হিসাব করুন',
+        empModalTitle: 'কর্মী তালিকা পরিচালনা',
+        newEmpNamePh: 'কর্মীর পূর্ণ নাম (যেমন: Sajib Barua)',
+        newEmpIdPh: 'ID (যেমন: 119)',
+        addEmpBtn: 'কর্মী যোগ',
+        doneBtn: 'সম্পন্ন',
+        editWeekModalTitle: 'সপ্তাহের নাম ও তারিখ পরিবর্তন',
+        editWeekNameLabel: 'সপ্তাহের নাম',
+        editWeekDatesLabel: 'তারিখের পরিসীমা',
+        saveChangesBtn: 'পরিবর্তন সেভ করুন',
+        resetModalTitle: 'Google Sheet ডিফল্টে রিসেট করবেন?',
+        resetModalDesc: 'এতে ৬ জন কর্মী, ডিসেম্বর ২০২৬-এর সপ্তাহ এবং ডিফল্ট বোনাস রুলস পুনরুদ্ধার হবে।',
+        confirmResetBtn: 'হ্যাঁ, রিসেট করুন',
+        shareModalTitle: 'অ্যাডমিন ও ভিউ অনলি অ্যাক্সেস লিংক',
+        shareModalSub: 'টিমের জন্য রিড-অনলি লিংক শেয়ার করুন বা অ্যাডমিন লিংক সংরক্ষণ করুন',
+        currentRoleLabel: 'বর্তমান সেশন রোল',
+        viewLinkTitle: 'ভিউ অনলি লিংক (শুধুমাত্র দেখার জন্য)',
+        safeToShareBadge: 'শেয়ারযোগ্য',
+        viewLinkDesc: 'এই লিংক দিয়ে কেউ ঢুকলে ক্যালেন্ডার, টার্গেট ও বোনাস দেখতে এবং CSV ডাউনলোড করতে পারবে — কিন্তু ডাটা এডিট বা রুলস পরিবর্তন করতে পারবে না।',
+        adminLinkTitle: 'অ্যাডমিন লিংক (সম্পূর্ণ এডিট অ্যাক্সেস)',
+        restrictedBadge: 'সংরক্ষিত',
+        adminLinkDesc: 'এই লিংক থেকে লিড ও সেলস এডিট, কর্মী যোগ/বাদ, বোনাস রুলস পরিবর্তন এবং নতুন সপ্তাহ তৈরি করা যাবে।',
+        copyBtn: 'কপি',
+        includePeriodCheck: 'লিংকের সাথে বর্তমানে নির্বাচিত সপ্তাহ/পিরিয়ড যুক্ত রাখুন',
+        closeBtn: 'বন্ধ করুন'
+      },
+      en: {
+        langBtn: 'বাংলা',
+        portalBadge: 'Sales & Bonus Portal',
+        subtitle: 'Weekly Target Calculation & Incentive Management',
+        accessLinks: 'Access Links',
+        rulesAndBonus: 'Rules & Bonus',
+        employeesBtn: 'Employees',
+        exportCsv: 'Export CSV',
+        calendarSelector: 'Calendar Selector',
+        newWeek: 'New Week',
+        viewBannerStrong: 'View Only Mode Active:',
+        viewBannerText: 'Data editing, rule updates, employee changes, and period resets are locked. You can browse calendars, inspect targets/bonuses, and export CSVs.',
+        calHeading: 'Year, Month & Week Calendar Navigator',
+        calSub: 'Select any Year, Month, and Week to jump between periods or initialize new reporting weeks without losing history.',
+        jumpToday: 'Jump to Today (Dec 2026)',
+        yearLabel: 'Year',
+        monthLabel: 'Month',
+        weekInMonthLabel: 'Week / View in Selected Month',
+        calClickHint: 'Click any day or week row to select and load that week\'s sheet.',
+        savedLocally: 'Saved locally',
+        editDatesBtn: 'Edit Week Dates',
+        zeroOutBtn: 'Zero Out Week',
+        kpiLeadsTitle: 'Leads Assigned',
+        kpiLeadsUnit: 'total leads',
+        kpiAvgLeads: 'Avg per employee:',
+        kpiSalesTitle: 'Actual vs Target Sales',
+        kpiSalesTargetSuffix: 'target',
+        kpiAchievedTitle: 'Targets Achieved',
+        kpiQualRate: 'Qualification rate:',
+        kpiBonusTitle: 'Total Bonus Payout',
+        tableTitle: 'Employee Performance & Bonus Sheet',
+        tableDesc: 'Edit <strong>Leads</strong>, <strong>Actual TU</strong>, or <strong>Actual Others</strong> directly below — targets & bonuses update automatically.',
+        achievedLegend: 'Achieved',
+        notAchievedLegend: 'Not Achieved',
+        thEmpName: 'Employee Name (ID)',
+        thLeads: 'Leads Assigned',
+        thTargetTU: 'Target TU',
+        thTargetOthers: 'Target Others',
+        thTotalTarget: 'Total Target',
+        thActualTU: 'Actual TU',
+        thActualOthers: 'Actual Others',
+        thTotalActual: 'Total Actual',
+        thStatusInsight: 'Target Status & Insight',
+        thExtraTU: 'Extra TU',
+        thExtraOthers: 'Extra Others',
+        thBaseBonus: 'Base Bonus',
+        thExtraBonus: 'Extra Bonus',
+        thTotalBonus: 'Total Bonus',
+        chartTitle: 'Target vs. Actual Sales by Employee',
+        chartSub: 'Comparison of required total target against actual TU & Others sales',
+        rulesCardTitle: 'Bonus & Substitution Rules',
+        rulesCardIntro: 'Every employee must achieve both category targets to unlock bonuses. If TransUnion (TU) falls short, surplus Others sales can cover the gap:',
+        exCardTitle: 'Example (Substitution)',
+        exCardBody: 'If Target TU is <strong>6.0</strong> (Actual <strong>5.0</strong> &rarr; deficit 1.0) and Target Others is <strong>9.0</strong>, the employee needs <strong>1.5</strong> extra Others (10.5 total) to cover the 1.0 TU deficit and still earn the <strong>500 BDT</strong> base bonus.',
+        monthlyEmpTitle: 'Employee-Wise Consolidated Monthly Summary',
+        monthlyEmpDesc: 'Aggregated leads, sales, targets achieved, and total bonus earned across all weeks in this cycle.',
+        multiWeekPill: 'Multi-Week Rollup',
+        mThWeeksAchieved: 'Weeks Achieved',
+        monthlyWeeksTitle: 'Week-by-Week Performance Breakdown',
+        monthlyWeeksDesc: 'Click any week row to jump directly into its detailed sheet',
+        mWThPeriod: 'Week Period',
+        mWThLeads: 'Leads',
+        mWThTarget: 'Target',
+        mWThActTU: 'Actual TU',
+        mWThActOthers: 'Actual Others',
+        mWThAchieved: 'Achieved',
+        mWThBonus: 'Bonus Payout',
+        monthlyChartTitle: 'Monthly Bonus Distribution',
+        monthlyChartSub: 'Total BDT earned per employee across all weeks',
+        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target &amp; Bonus Tracker',
+        rulesModalTitle: 'Target Ratios & Bonus Rules',
+        ruleTuPctLabel: 'TransUnion (TU) Target (%)',
+        ruleOthersPctLabel: 'Others Target (%)',
+        ruleSubRatioLabel: 'TU Deficit Substitution Ratio',
+        ruleSubRatioHint: 'Excess Others needed per 1 missing TU',
+        ruleBaseBonusLabel: 'Base Bonus (BDT)',
+        ruleExtraTuLabel: 'Extra TU Sale Rate (BDT)',
+        ruleExtraOthersLabel: 'Extra Others Sale Rate (BDT)',
+        restoreDefaultRulesBtn: 'Restore Default Rules',
+        cancelBtn: 'Cancel',
+        saveRecalcBtn: 'Save & Recalculate',
+        empModalTitle: 'Manage Employees',
+        newEmpNamePh: 'Employee Full Name (e.g., Sajib Barua)',
+        newEmpIdPh: 'ID (e.g., 119)',
+        addEmpBtn: 'Add Employee',
+        doneBtn: 'Done',
+        editWeekModalTitle: 'Edit Week Title & Date Range',
+        editWeekNameLabel: 'Week Label',
+        editWeekDatesLabel: 'Date Range',
+        saveChangesBtn: 'Save Changes',
+        resetModalTitle: 'Reset to Google Sheet Defaults?',
+        resetModalDesc: 'This will restore the original 6 employees, December 2026 weeks, and default bonus rules.',
+        confirmResetBtn: 'Yes, Restore Defaults',
+        shareModalTitle: 'Admin & View Only Access Links',
+        shareModalSub: 'Share read-only links with staff or keep your full-access admin link',
+        currentRoleLabel: 'Current Session Role',
+        viewLinkTitle: 'View Only Link (Read-Only)',
+        safeToShareBadge: 'Safe to Share',
+        viewLinkDesc: 'Viewers can browse Year/Month/Week calendars, check targets & bonuses, and export CSVs — but cannot edit sales, change bonus rules, or add/remove employees.',
+        adminLinkTitle: 'Admin Link (Full Edit Access)',
+        restrictedBadge: 'Restricted',
+        adminLinkDesc: 'Grants full permission to edit leads & sales, add/remove employees, adjust bonus percentages/rates, and create or reset reporting weeks.',
+        copyBtn: 'Copy',
+        includePeriodCheck: 'Include currently selected week/period in generated links',
+        closeBtn: 'Close'
+      }
+    };
 
     const DEFAULT_RULES = {
       tuPercent: 4.0,
@@ -879,7 +1097,7 @@
       rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
       agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
       weeks: JSON.parse(JSON.stringify(DEFAULT_WEEKS)),
-      activeTab: 'dec_w1', // week id or 'monthly_summary'
+      activeTab: 'dec_w2',
       calendarCollapsed: false
     };
 
@@ -888,267 +1106,29 @@
     let calYear = 2026;
     let calMonth = 11; // 0-indexed (11 = December)
 
-    const I18N = {
-      bn: {
-        langBtn: 'English',
-        portalBadge: 'সেলস ও বোনাস পোর্টাল',
-        subtitle: 'সাপ্তাহিক টার্গেট হিসাব ও ইনসেন্টিভ ম্যানেজমেন্ট',
-        adminMode: 'অ্যাডমিন মোড',
-        viewOnlyMode: 'ভিউ অনলি',
-        accessLinks: 'অ্যাক্সেস লিংক',
-        rulesAndBonus: 'নিয়ম ও বোনাস',
-        employeesBtn: 'কর্মী তালিকা',
-        exportCsv: 'CSV এক্সপোর্ট',
-        calendarSelector: 'ক্যালেন্ডার সিলেক্টর',
-        newWeek: 'নতুন সপ্তাহ',
-        viewBannerStrong: 'ভিউ অনলি মোড চালু আছে:',
-        viewBannerText: 'ডাটা এডিট, নিয়ম পরিবর্তন, কর্মী যোগ/বাদ এবং পিরিয়ড রিসেট লক করা আছে। আপনি ক্যালেন্ডার দেখতে, টার্গেট/বোনাস চেক করতে এবং CSV এক্সপোর্ট করতে পারবেন।',
-        adminAccessBtn: 'অ্যাডমিন অ্যাক্সেস / লিংক',
-        calHeading: 'বছর, মাস ও সপ্তাহ ক্যালেন্ডার নেভিগেটর',
-        calSub: 'যেকোনো বছর, মাস ও সপ্তাহ বেছে নিয়ে পিরিয়ড পরিবর্তন করুন বা পুরনো ডাটা ঠিক রেখে নতুন সপ্তাহ চালু করুন।',
-        jumpToday: 'আজকের পিরিয়ডে যান (ডিসেম্বর ২০২৬)',
-        yearLabel: 'বছর',
-        monthLabel: 'মাস',
-        weekInMonthLabel: 'নির্বাচিত মাসের সপ্তাহ / ভিউ',
-        weekPrefix: 'সপ্তাহ',
-        summaryPill: 'সামারি',
-        rollupSub: 'মাসিক হিসাব',
-        activeWeekBtn: 'সক্রিয় পিরিয়ড',
-        rollupActiveBtn: 'সামারি চালু',
-        startWeek1Btn: '+ সপ্তাহ ১ শুরু করুন',
-        calClickHint: 'যেকোনো দিন বা সপ্তাহে ক্লিক করে সেই সপ্তাহের শিট খুলুন।',
-        weeksInitializedSuffix: 'সপ্তাহ চালু আছে',
-        savedLocally: 'লোকালি সেভ হয়েছে',
-        editDatesBtn: 'সপ্তাহের তারিখ এডিট',
-        zeroOutBtn: 'সপ্তাহ শূন্য করুন',
-        kpiLeadsTitle: 'বরাদ্দকৃত লিড',
-        kpiLeadsUnit: 'মোট লিড',
-        kpiAvgLeads: 'কর্মী প্রতি গড়:',
-        kpiSalesTitle: 'প্রকৃত বনাম টার্গেট সেলস',
-        kpiSalesTargetSuffix: 'টার্গেট',
-        kpiAchievedTitle: 'টার্গেট অর্জন',
-        kpiQualRate: 'অর্জনের হার:',
-        kpiBonusTitle: 'মোট বোনাস প্রদান',
-        kpiBasePrefix: 'বেস:',
-        kpiExtraPrefix: 'এক্সট্রা:',
-        tableTitle: 'কর্মীদের পারফরম্যান্স ও বোনাস শিট',
-        tableDesc: 'নিচে <strong>লিড</strong>, <strong>প্রকৃত TU</strong> অথবা <strong>প্রকৃত Others</strong> এডিট করুন — টার্গেট ও বোনাস স্বয়ংক্রিয়ভাবে আপডেট হবে।',
-        achievedLegend: 'অর্জিত',
-        notAchievedLegend: 'অর্জিত নয়',
-        thEmpName: 'কর্মীর নাম (আইডি)',
-        thLeads: 'বরাদ্দকৃত লিড',
-        thTargetTU: 'টার্গেট TU',
-        thTargetOthers: 'টার্গেট Others',
-        thTotalTarget: 'মোট টার্গেট',
-        thActualTU: 'প্রকৃত TU',
-        thActualOthers: 'প্রকৃত Others',
-        thTotalActual: 'মোট প্রকৃত সেলস',
-        thStatusInsight: 'টার্গেট স্ট্যাটাস ও বিবরণ',
-        thExtraTU: 'এক্সট্রা TU',
-        thExtraOthers: 'নেট এক্সট্রা Others',
-        thBaseBonus: 'বেস বোনাস',
-        thExtraBonus: 'এক্সট্রা বোনাস',
-        thTotalBonus: 'মোট বোনাস',
-        achievedBadge: 'অর্জিত',
-        notAchievedBadge: 'অর্জিত নয়',
-        totalSummaryRow: 'মোট / সারসংক্ষেপ',
-        achievedCountSuffix: 'অর্জিত',
-        chartTitle: 'কর্মী অনুযায়ী টার্গেট বনাম প্রকৃত সেলস',
-        chartSub: 'মোট টার্গেটের সাথে প্রকৃত TU ও Others সেলসের তুলনা',
-        rulesCardTitle: 'বোনাস ও সাবস্টিটিউশন নিয়ম',
-        rulesCardIntro: 'বোনাস পেতে প্রতিটি কর্মীকে উভয় ক্যাটাগরির টার্গেট পূরণ করতে হবে। TransUnion (TU) কম হলে অতিরিক্ত Others সেলস দিয়ে ঘাটতি পূরণ করা যাবে:',
-        exCardTitle: 'উদাহরণ (সাবস্টিটিউশন)',
-        exCardBody: 'টার্গেট TU <strong>৬.০</strong> (প্রকৃত <strong>৫.০</strong> &rarr; ঘাটতি ১.০) এবং টার্গেট Others <strong>৯.০</strong> হলে, ১.০ TU ঘাটতি পূরণ করে <strong>৫০০ টাকা</strong> বেস বোনাস পেতে অতিরিক্ত <strong>১.৫</strong> Others সেলস (মোট ১০.৫) লাগবে।',
-        monthlyEmpTitle: 'কর্মী অনুযায়ী একীভূত মাসিক সারসংক্ষেপ',
-        monthlyEmpDesc: 'এই মাসের সব সপ্তাহের মোট লিড, সেলস, অর্জিত টার্গেট ও বোনাসের হিসাব।',
-        multiWeekPill: 'মাল্টি-উইক সামারি',
-        mThWeeksAchieved: 'অর্জিত সপ্তাহ',
-        monthlyWeeksTitle: 'সপ্তাহভিত্তিক পারফরম্যান্স ব্রেকডাউন',
-        monthlyWeeksDesc: 'বিস্তারিত শিট দেখতে যেকোনো সপ্তাহের সারিতে ক্লিক করুন',
-        mWThPeriod: 'সপ্তাহ পিরিয়ড',
-        mWThLeads: 'লিড',
-        mWThTarget: 'টার্গেট',
-        mWThActTU: 'প্রকৃত TU',
-        mWThActOthers: 'প্রকৃত Others',
-        mWThAchieved: 'অর্জিত',
-        mWThBonus: 'বোনাস প্রদান',
-        monthlyChartTitle: 'মাসিক বোনাস বণ্টন',
-        monthlyChartSub: 'সব সপ্তাহ মিলিয়ে কর্মী প্রতি মোট প্রাপ্ত টাকা (BDT)',
-        footerLeft: '&copy; ২০২৬ <strong>Golden Tech IT</strong> — সাপ্তাহিক সেলস টার্গেট ও বোনাস ট্র্যাকার',
-        footerRight: 'ব্রাউজারে স্বয়ংক্রিয়ভাবে সেভ হয় • যেকোনো সময় CSV এক্সপোর্ট করুন',
-        rulesModalTitle: 'টার্গেট রেশিও ও বোনাস নিয়মাবলি',
-        ruleTuPctLabel: 'TransUnion (TU) টার্গেট (%)',
-        ruleOthersPctLabel: 'Others টার্গেট (%)',
-        ruleSubRatioLabel: 'TU ঘাটতি সাবস্টিটিউশন রেশিও',
-        ruleSubRatioHint: '১টি কম TU-এর বিপরীতে প্রয়োজনীয় অতিরিক্ত Others',
-        ruleBaseBonusLabel: 'বেস বোনাস (BDT)',
-        ruleExtraTuLabel: 'অতিরিক্ত TU সেল রেট (BDT)',
-        ruleExtraOthersLabel: 'অতিরিক্ত Others সেল রেট (BDT)',
-        restoreDefaultRulesBtn: 'ডিফল্ট নিয়ম ফিরিয়ে আনুন',
-        cancelBtn: 'বাতিল',
-        saveRecalcBtn: 'সেভ ও পুনরায় হিসাব করুন',
-        empModalTitle: 'কর্মী ব্যবস্থাপনা (Employees)',
-        newEmpNamePh: 'কর্মীর পুরো নাম (যেমন: Sajib Barua)',
-        newEmpIdPh: 'আইডি (যেমন: 119)',
-        addEmpBtn: 'কর্মী যোগ করুন',
-        doneBtn: 'সম্পন্ন',
-        editWeekModalTitle: 'সপ্তাহের নাম ও তারিখ এডিট করুন',
-        editWeekNameLabel: 'সপ্তাহের নাম',
-        editWeekDatesLabel: 'তারিখের পরিসীমা',
-        saveChangesBtn: 'পরিবর্তন সেভ করুন',
-        resetModalTitle: 'গুগল শিটের ডিফল্ট ডাটা রিসেট করবেন?',
-        resetModalDesc: 'এতে ৬ জন কর্মী, ডিসেম্বর ২০২৬-এর সপ্তাহগুলো এবং ডিফল্ট বোনাস নিয়ম পুনরায় সেট হবে।',
-        confirmResetBtn: 'হ্যাঁ, ডিফল্ট ফিরিয়ে আনুন',
-        shareModalTitle: 'অ্যাডমিন ও ভিউ অনলি অ্যাক্সেস লিংক',
-        shareModalSub: 'কর্মীদের সাথে রিড-অনলি লিংক শেয়ার করুন অথবা নিজের অ্যাডমিন লিংক রাখুন',
-        currentRoleLabel: 'বর্তমান সেশন রোল',
-        adminRoleDesc: 'আপনি বর্তমানে <strong>অ্যাডমিন মোডে</strong> আছেন (সব এডিট ও ম্যানেজমেন্ট চালু আছে)।',
-        viewRoleDesc: 'আপনি বর্তমানে <strong>ভিউ অনলি মোডে</strong> আছেন (শুধুমাত্র দেখার অনুমতি চালু আছে)।',
-        viewLinkTitle: 'ভিউ অনলি লিংক (শুধুমাত্র দেখার জন্য)',
-        safeToShareBadge: 'শেয়ার করার জন্য নিরাপদ',
-        viewLinkDesc: 'ভিউয়াররা বছর/মাস/সপ্তাহের ক্যালেন্ডার দেখতে ও CSV এক্সপোর্ট করতে পারবেন, কিন্তু সেলস এডিট, নিয়ম পরিবর্তন বা কর্মী যোগ/বাদ দিতে পারবেন না।',
-        adminLinkTitle: 'অ্যাডমিন লিংক (সম্পূর্ণ এডিট অ্যাক্সেস)',
-        restrictedBadge: 'সংরক্ষিত',
-        adminLinkDesc: 'লিড ও সেলস এডিট, কর্মী যোগ/বাদ, বোনাস রেট পরিবর্তন এবং নতুন সপ্তাহ তৈরি বা রিসেট করার পূর্ণ অনুমতি দেয়।',
-        copyBtn: 'কপি',
-        includePeriodCheck: 'তৈরিকৃত লিংকে বর্তমান নির্বাচিত সপ্তাহ/পিরিয়ড যুক্ত করুন',
-        closeBtn: 'বন্ধ করুন'
-      },
-      en: {
-        langBtn: 'বাংলা',
-        portalBadge: 'Sales & Bonus Portal',
-        subtitle: 'Weekly Target Calculation & Incentive Management',
-        adminMode: 'Admin Mode',
-        viewOnlyMode: 'View Only',
-        accessLinks: 'Access Links',
-        rulesAndBonus: 'Rules & Bonus',
-        employeesBtn: 'Employees',
-        exportCsv: 'Export CSV',
-        calendarSelector: 'Calendar Selector',
-        newWeek: 'New Week',
-        viewBannerStrong: 'View Only Mode Active:',
-        viewBannerText: 'Data editing, rule updates, employee changes, and period resets are locked. You can browse calendars, inspect targets/bonuses, and export CSVs.',
-        adminAccessBtn: 'Admin Access / Links',
-        calHeading: 'Year, Month & Week Calendar Navigator',
-        calSub: 'Select any Year, Month, and Week to jump between periods or initialize new reporting weeks without losing history.',
-        jumpToday: 'Jump to Today (Dec 2026)',
-        yearLabel: 'Year',
-        monthLabel: 'Month',
-        weekInMonthLabel: 'Week / View in Selected Month',
-        weekPrefix: 'Week',
-        summaryPill: 'Summary',
-        rollupSub: 'Rollup',
-        activeWeekBtn: 'Active Period',
-        rollupActiveBtn: 'Rollup Active',
-        startWeek1Btn: '+ Start Week 1',
-        calClickHint: 'Click any day or week row to select and load that week\'s sheet.',
-        weeksInitializedSuffix: 'weeks initialized',
-        savedLocally: 'Saved locally',
-        editDatesBtn: 'Edit Week Dates',
-        zeroOutBtn: 'Zero Out Week',
-        kpiLeadsTitle: 'Leads Assigned',
-        kpiLeadsUnit: 'total leads',
-        kpiAvgLeads: 'Avg per employee:',
-        kpiSalesTitle: 'Actual vs Target Sales',
-        kpiSalesTargetSuffix: 'target',
-        kpiAchievedTitle: 'Targets Achieved',
-        kpiQualRate: 'Qualification rate:',
-        kpiBonusTitle: 'Total Bonus Payout',
-        kpiBasePrefix: 'Base:',
-        kpiExtraPrefix: 'Extra:',
-        tableTitle: 'Employee Performance & Bonus Sheet',
-        tableDesc: 'Edit <strong>Leads</strong>, <strong>Actual TU</strong>, or <strong>Actual Others</strong> directly below — targets & bonuses update automatically.',
-        achievedLegend: 'Achieved',
-        notAchievedLegend: 'Not Achieved',
-        thEmpName: 'Employee Name (ID)',
-        thLeads: 'Leads Assigned',
-        thTargetTU: 'Target TU',
-        thTargetOthers: 'Target Others',
-        thTotalTarget: 'Total Target',
-        thActualTU: 'Actual TU',
-        thActualOthers: 'Actual Others',
-        thTotalActual: 'Total Actual',
-        thStatusInsight: 'Target Status & Insight',
-        thExtraTU: 'Extra TU',
-        thExtraOthers: 'Extra Others',
-        thBaseBonus: 'Base Bonus',
-        thExtraBonus: 'Extra Bonus',
-        thTotalBonus: 'Total Bonus',
-        achievedBadge: 'Achieved',
-        notAchievedBadge: 'Not Achieved',
-        totalSummaryRow: 'Total / Summary',
-        achievedCountSuffix: 'Achieved',
-        chartTitle: 'Target vs. Actual Sales by Employee',
-        chartSub: 'Comparison of required total target against actual TU & Others sales',
-        rulesCardTitle: 'Bonus & Substitution Rules',
-        rulesCardIntro: 'Every employee must achieve both category targets to unlock bonuses. If TransUnion (TU) falls short, surplus Others sales can cover the gap:',
-        exCardTitle: 'Example (Substitution)',
-        exCardBody: 'If Target TU is <strong>6.0</strong> (Actual <strong>5.0</strong> &rarr; deficit 1.0) and Target Others is <strong>9.0</strong>, the employee needs <strong>1.5</strong> extra Others (10.5 total) to cover the 1.0 TU deficit and still earn the <strong>500 BDT</strong> base bonus.',
-        monthlyEmpTitle: 'Employee-Wise Consolidated Monthly Summary',
-        monthlyEmpDesc: 'Aggregated leads, sales, targets achieved, and total bonus earned across all weeks in this cycle.',
-        multiWeekPill: 'Multi-Week Rollup',
-        mThWeeksAchieved: 'Weeks Achieved',
-        monthlyWeeksTitle: 'Week-by-Week Performance Breakdown',
-        monthlyWeeksDesc: 'Click any week row to jump directly into its detailed sheet',
-        mWThPeriod: 'Week Period',
-        mWThLeads: 'Leads',
-        mWThTarget: 'Target',
-        mWThActTU: 'Actual TU',
-        mWThActOthers: 'Actual Others',
-        mWThAchieved: 'Achieved',
-        mWThBonus: 'Bonus Payout',
-        monthlyChartTitle: 'Monthly Bonus Distribution',
-        monthlyChartSub: 'Total BDT earned per employee across all weeks',
-        footerLeft: '&copy; 2026 <strong>Golden Tech IT</strong> — Weekly Sales Target & Bonus Tracker',
-        footerRight: 'Data persists automatically in your browser storage • Export CSV anytime',
-        rulesModalTitle: 'Target Ratios & Bonus Rules',
-        ruleTuPctLabel: 'TransUnion (TU) Target (%)',
-        ruleOthersPctLabel: 'Others Target (%)',
-        ruleSubRatioLabel: 'TU Deficit Substitution Ratio',
-        ruleSubRatioHint: 'Excess Others needed per 1 missing TU',
-        ruleBaseBonusLabel: 'Base Bonus (BDT)',
-        ruleExtraTuLabel: 'Extra TU Sale Rate (BDT)',
-        ruleExtraOthersLabel: 'Extra Others Sale Rate (BDT)',
-        restoreDefaultRulesBtn: 'Restore Default Rules',
-        cancelBtn: 'Cancel',
-        saveRecalcBtn: 'Save & Recalculate',
-        empModalTitle: 'Manage Employees',
-        newEmpNamePh: 'Employee Full Name (e.g., Sajib Barua)',
-        newEmpIdPh: 'ID (e.g., 119)',
-        addEmpBtn: 'Add Employee',
-        doneBtn: 'Done',
-        editWeekModalTitle: 'Edit Week Title & Date Range',
-        editWeekNameLabel: 'Week Label',
-        editWeekDatesLabel: 'Date Range',
-        saveChangesBtn: 'Save Changes',
-        resetModalTitle: 'Reset to Google Sheet Defaults?',
-        resetModalDesc: 'This will restore the original 6 employees, December 2026 weeks, and default bonus rules.',
-        confirmResetBtn: 'Yes, Restore Defaults',
-        shareModalTitle: 'Admin & View Only Access Links',
-        shareModalSub: 'Share read-only links with staff or keep your full-access admin link',
-        currentRoleLabel: 'Current Session Role',
-        adminRoleDesc: 'You are currently in <strong>Admin Mode</strong> (full editing &amp; management enabled).',
-        viewRoleDesc: 'You are currently in <strong>View Only Mode</strong> (read-only access active).',
-        viewLinkTitle: 'View Only Link (Read-Only)',
-        safeToShareBadge: 'Safe to Share',
-        viewLinkDesc: 'Viewers can browse Year/Month/Week calendars, check targets &amp; bonuses, and export CSVs — but cannot edit sales, change bonus rules, or add/remove employees.',
-        adminLinkTitle: 'Admin Link (Full Edit Access)',
-        restrictedBadge: 'Restricted',
-        adminLinkDesc: 'Grants full permission to edit leads &amp; sales, add/remove employees, adjust bonus percentages/rates, and create or reset reporting weeks.',
-        copyBtn: 'Copy',
-        includePeriodCheck: 'Include currently selected week/period in generated links',
-        closeBtn: 'Close'
-      }
-    };
+    let salesChartInstance = null;
+    let monthlyBonusChartInstance = null;
 
     function t(key) {
       return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
     }
 
+    function detectInitialLanguage() {
+      try {
+        const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+        if (savedLang === 'bn' || savedLang === 'en') {
+          currentLang = savedLang;
+        }
+        document.documentElement.lang = currentLang;
+      } catch (err) {
+        currentLang = 'bn';
+      }
+    }
+
     function toggleLanguage() {
       currentLang = currentLang === 'bn' ? 'en' : 'bn';
       try {
-        localStorage.setItem('golden_tech_it_lang_v1', currentLang);
+        localStorage.setItem(LANG_STORAGE_KEY, currentLang);
         document.documentElement.lang = currentLang;
       } catch (err) {
         // Ignore storage error
@@ -1175,7 +1155,6 @@
         if (el) el.placeholder = val;
       };
 
-      // Header & Banner
       setText('portal-badge', t('portalBadge'));
       setText('header-subtitle', t('subtitle'));
       setText('access-links-label', t('accessLinks'));
@@ -1186,9 +1165,7 @@
       setText('new-week-label', t('newWeek'));
       setText('view-banner-strong', t('viewBannerStrong'));
       setText('view-banner-text', t('viewBannerText'));
-      setText('admin-access-btn-label', t('adminAccessBtn'));
 
-      // Calendar section
       setText('cal-heading', t('calHeading'));
       setText('cal-sub', t('calSub'));
       setText('jump-today-label', t('jumpToday'));
@@ -1200,7 +1177,6 @@
       setText('edit-dates-label', t('editDatesBtn'));
       setText('zero-out-label', t('zeroOutBtn'));
 
-      // KPIs
       setText('kpi-leads-title', t('kpiLeadsTitle'));
       setText('kpi-leads-unit', t('kpiLeadsUnit'));
       setText('kpi-avg-leads-label', t('kpiAvgLeads'));
@@ -1210,7 +1186,6 @@
       setText('kpi-qual-rate-label', t('kpiQualRate'));
       setText('kpi-bonus-title', t('kpiBonusTitle'));
 
-      // Weekly table & chart
       setText('weekly-table-title', t('tableTitle'));
       setHtml('weekly-table-desc', t('tableDesc'));
       setText('legend-achieved', t('achievedLegend'));
@@ -1236,7 +1211,6 @@
       setText('ex-card-title', t('exCardTitle'));
       setHtml('ex-card-body', t('exCardBody'));
 
-      // Monthly summary
       setText('monthly-emp-title', t('monthlyEmpTitle'));
       setText('monthly-emp-desc', t('monthlyEmpDesc'));
       setText('multi-week-pill', t('multiWeekPill'));
@@ -1253,11 +1227,8 @@
       setText('monthly-chart-title', t('monthlyChartTitle'));
       setText('monthly-chart-sub', t('monthlyChartSub'));
 
-      // Footer
       setHtml('footer-left', t('footerLeft'));
-      setText('footer-right', t('footerRight'));
 
-      // Modals
       setText('rules-modal-title', t('rulesModalTitle'));
       setText('rule-tu-pct-label', t('ruleTuPctLabel'));
       setText('rule-others-pct-label', t('ruleOthersPctLabel'));
@@ -1302,12 +1273,30 @@
       setText('share-close-btn', t('closeBtn'));
     }
 
-    let salesChartInstance = null;
-    let monthlyBonusChartInstance = null;
+    function getDefaultActiveWeekId() {
+      const now = new Date();
+      for (const wk of state.weeks) {
+        if (!wk.dates || !wk.dates.includes('-')) continue;
+        const parts = wk.dates.split('-');
+        const sParts = parts[0].trim().split(/\s+/);
+        const eParts = parts[1].trim().split(/\s+/);
+        if (sParts.length === 3 && eParts.length === 3) {
+          const sMon = MONTH_SHORT.findIndex(m => m.toLowerCase() === sParts[1].toLowerCase());
+          const eMon = MONTH_SHORT.findIndex(m => m.toLowerCase() === eParts[1].toLowerCase());
+          if (sMon >= 0 && eMon >= 0) {
+            const startDate = new Date(parseInt(sParts[2], 10), sMon, parseInt(sParts[0], 10), 0, 0, 0, 0);
+            const endDate = new Date(parseInt(eParts[2], 10), eMon, parseInt(eParts[0], 10), 23, 59, 59, 999);
+            if (now >= startDate && now <= endDate) {
+              return wk.id;
+            }
+          }
+        }
+      }
+      if (state.weeks.some(w => w.id === 'dec_w2')) return 'dec_w2';
+      return state.weeks[0]?.id || 'dec_w1';
+    }
 
-// =========================================================================
-// 2. CORE CALCULATION ENGINE
-// =========================================================================
+    // =========================================================================
     // 2. CORE CALCULATION ENGINE
     // =========================================================================
     function calculateAgentMetrics(record, rules) {
@@ -1321,22 +1310,16 @@
       const totalTarget = targetTU + targetOthers;
       const totalActual = actualTU + actualOthers;
 
-      // Deficit & Substitution Logic
       const tuDeficit = Math.max(0, targetTU - actualTU);
       const excessOthersRaw = Math.max(0, actualOthers - targetOthers);
       const othersNeededForDeficit = tuDeficit * rules.substitutionRatio;
 
-      // Achieved condition:
-      // 1) Must have assigned leads > 0
-      // 2) Must meet or exceed Target Others
-      // 3) Actual TU + (excess Others / substitutionRatio) >= Target TU
       const effectiveTU = actualTU + (excessOthersRaw / rules.substitutionRatio);
       const achieved =
         leads > 0 &&
         (actualOthers + EPSILON >= targetOthers) &&
         (effectiveTU + EPSILON >= targetTU);
 
-      // Extra Sales & Bonus Breakdown
       let extraTU = 0;
       let extraOthers = 0;
       let baseBonus = 0;
@@ -1351,9 +1334,8 @@
         totalBonus = baseBonus + extraBonus;
       }
 
-      // Generate human-readable status insight
       let insight = '';
-      let insightType = 'neutral'; // 'success' | 'sub' | 'miss' | 'empty'
+      let insightType = 'neutral';
 
       if (leads === 0) {
         insight = 'No leads assigned yet';
@@ -1440,7 +1422,6 @@
     }
 
     function setRoleMode(role) {
-      // Once entered via a View-Only link or session, do not allow escalating to Admin inside View-Only session
       if (!isAdmin() && role === 'admin') {
         showToast('View Only session: Admin access cannot be requested or switched here.', 'info');
         return;
@@ -1514,8 +1495,6 @@
       return `${dd} ${mmm} ${yyyy}`;
     }
 
-    // Computes standard 7-day Sunday-to-Saturday week ranges for a given Year & Month
-    // Aligned with Dec 2026 (06 Dec - 12 Dec, 13 Dec - 19 Dec, 20 Dec - 26 Dec, 27 Dec - 02 Jan)
     function getMonthWeekRanges(year, monthIndex) {
       if (year === 2026 && monthIndex === 11) {
         return [
@@ -1526,16 +1505,14 @@
         ];
       }
 
-      // Find the first Sunday of the month (or 1st if month starts on Sunday)
       const firstOfMonth = new Date(year, monthIndex, 1);
-      const dayOfWeek = firstOfMonth.getDay(); // 0 = Sunday
+      const dayOfWeek = firstOfMonth.getDay();
       const firstSundayDay = dayOfWeek === 0 ? 1 : (1 + (7 - dayOfWeek));
 
       const ranges = [];
       let w = 1;
       let cursor = new Date(year, monthIndex, firstSundayDay);
 
-      // Generate all Sunday-Saturday weeks whose start date falls inside this month
       while (cursor.getMonth() === monthIndex) {
         const start = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
         const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
@@ -1692,9 +1669,11 @@
     function jumpToCurrentDatePeriod() {
       calYear = 2026;
       calMonth = 11;
-      const decW1 = state.weeks.find(w => w.id === 'dec_w1') || getWeeksForSelectedMonth(2026, 11)[0];
-      if (decW1) {
-        state.activeTab = decW1.id;
+      const targetId = getDefaultActiveWeekId();
+      const targetWeek = state.weeks.find(w => w.id === targetId) || getWeeksForSelectedMonth(2026, 11)[0];
+      if (targetWeek) {
+        state.activeTab = targetWeek.id;
+        syncCalendarToWeek(targetWeek);
         saveState();
       }
       renderAll();
@@ -1730,7 +1709,6 @@
       const ranges = getMonthWeekRanges(calYear, calMonth);
       const activeWeekObj = state.weeks.find(w => w.id === state.activeTab) || null;
 
-      // Render week pills
       const pillsContainer = document.getElementById('cal-week-pills');
       if (pillsContainer) {
         let pillsHtml = '';
@@ -1780,7 +1758,6 @@
         pillsContainer.innerHTML = pillsHtml;
       }
 
-      // Update status box
       const statusBox = document.getElementById('cal-selected-status-box');
       if (statusBox) {
         if (state.activeTab === 'monthly_summary') {
@@ -1811,7 +1788,6 @@
         }
       }
 
-      // Render Mini Calendar Grid
       const grid = document.getElementById('mini-cal-grid');
       const weekSummary = document.getElementById('mini-cal-week-summary');
       if (grid) {
@@ -1837,7 +1813,6 @@
           const inCurrentMonth = cellDate.getMonth() === calMonth;
           const cellTime = cellDate.getTime();
 
-          // Determine which week of the selected month this date falls into
           const matchedRange = ranges.find(r => cellTime >= r.start.getTime() && cellTime <= r.end.getTime());
           const matchedWeek = matchedRange ? findMatchingWeekRecord(calYear, calMonth, matchedRange.weekNum) : null;
           const isInActiveWeek = activeStart && activeEnd && cellTime >= activeStart.getTime() && cellTime <= activeEnd.getTime();
@@ -1893,9 +1868,9 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const badge = document.getElementById('autosave-badge');
+        const badge = document.getElementById('autosave-badge-text');
         if (badge) {
-          badge.innerHTML = '<i class="fa-solid fa-cloud-check"></i> Saved locally';
+          badge.textContent = t('savedLocally');
         }
       } catch (err) {
         console.error('Failed to save state:', err);
@@ -2099,9 +2074,7 @@
           m.insightType === 'sub' ? 'text-amber-600 font-medium' :
           m.insightType === 'miss' ? 'text-rose-500' : 'text-slate-400';
 
-        const inputAttr = editable
-          ? ''
-          : 'disabled title="View Only Mode"';
+        const inputAttr = editable ? '' : 'disabled title="View Only Mode"';
         const inputStyle = editable
           ? 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500'
           : 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed';
@@ -2384,7 +2357,7 @@
         targetOthers: grandTargetOthers,
         achievedCount: grandAchievedSlots,
         totalPeriods: totalSlots,
-        achievedLabel: `/ ${totalSlots} agent-wks`,
+        achievedLabel: `/ ${totalSlots} employee-wks`,
         baseBonus: grandBaseBonus,
         extraBonus: grandExtraBonus,
         totalBonus: grandTotalBonus
@@ -2596,7 +2569,6 @@
       showToast(`Added ${nextName} (${nextLabel})`);
     }
 
-    // Modals Helpers
     function openModal(id) {
       const el = document.getElementById(id);
       el.classList.remove('hidden');
@@ -2609,7 +2581,6 @@
       el.classList.remove('flex');
     }
 
-    // Share & Access Links Modal
     function openShareModal() {
       if (!isAdmin()) {
         showToast('Only Admin can view or share Access Links.', 'info');
@@ -2667,7 +2638,6 @@
       }
     }
 
-    // Rules Modal
     function openRulesModal() {
       if (!isAdmin()) return;
       document.getElementById('rule-tu-pct').value = state.rules.tuPercent;
@@ -2705,7 +2675,6 @@
       showToast('Restored default Golden Tech IT bonus rules', 'info');
     }
 
-    // Employees Modal
     function openAgentsModal() {
       if (!isAdmin()) return;
       renderAgentsList();
@@ -2766,7 +2735,6 @@
       showToast(`Removed ${target ? target.name : 'employee'}`, 'info');
     }
 
-    // Edit Week Modal
     function openEditWeekModal() {
       if (!isAdmin()) return;
       const week = state.weeks.find(w => w.id === state.activeTab);
@@ -2789,7 +2757,6 @@
       showToast('Updated week details');
     }
 
-    // Reset Modal
     function openResetModal() {
       if (!isAdmin()) return;
       openModal('reset-modal');
@@ -2802,7 +2769,7 @@
         rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
         agents: JSON.parse(JSON.stringify(DEFAULT_AGENTS)),
         weeks: JSON.parse(JSON.stringify(DEFAULT_WEEKS)),
-        activeTab: 'dec_w1',
+        activeTab: 'dec_w2',
         calendarCollapsed: false
       };
       calYear = 2026;
@@ -2897,8 +2864,10 @@
 
     // Initialize Application
     window.addEventListener('DOMContentLoaded', () => {
+      detectInitialLanguage();
       detectInitialRole();
       loadState();
+      state.activeTab = getDefaultActiveWeekId();
       try {
         const params = new URLSearchParams(window.location.search);
         const periodParam = params.get('period');
@@ -2912,6 +2881,7 @@
         const activeWeekObj = state.weeks.find(w => w.id === state.activeTab);
         if (activeWeekObj) syncCalendarToWeek(activeWeekObj);
       }
+      applyStaticTranslations();
       renderAll();
     });
   </script>
