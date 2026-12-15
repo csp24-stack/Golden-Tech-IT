@@ -1799,7 +1799,7 @@ function doPost(e) {
     }
 
     async function pushStateToCloud() {
-      if (!isAdmin() || !isCloudEnabled()) return;
+      if (!isAdmin() || !isCloudEnabled()) return false;
       const payload = {
         ...state,
         updatedAt: state.updatedAt || Date.now()
@@ -1823,8 +1823,10 @@ function doPost(e) {
             }])
           });
           if (!res.ok) {
-            throw new Error(`Supabase HTTP ${res.status}`);
+            const errText = await res.text().catch(() => '');
+            throw new Error(`Supabase Save Failed (${res.status}): ${errText.slice(0, 100)}`);
           }
+          return true;
         } else if (cloudSyncUrl) {
           await fetch(cloudSyncUrl, {
             method: 'POST',
@@ -1832,10 +1834,17 @@ function doPost(e) {
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
           });
+          return true;
         }
       } catch (err) {
-        console.warn('Cloud push warning:', err);
+        console.warn('Cloud push error:', err);
+        showToast(
+          (currentLang === 'bn' ? 'Supabase সেভ সমস্যা: ' : 'Supabase Save Error: ') + (err.message || 'Failed'),
+          'error'
+        );
+        return false;
       }
+      return false;
     }
 
     async function pullStateFromCloud(notifyOnUpdate = false) {
@@ -1854,7 +1863,8 @@ function doPost(e) {
             }
           });
           if (!res.ok) {
-            throw new Error(`Supabase pull HTTP ${res.status}`);
+            const errText = await res.text().catch(() => '');
+            throw new Error(`Supabase Read Failed (${res.status}): ${errText.slice(0, 100)}`);
           }
           const rows = await res.json();
           if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
@@ -1862,6 +1872,16 @@ function doPost(e) {
             if (!remotePayload.updatedAt && rows[0].updated_at) {
               remotePayload.updatedAt = Date.parse(rows[0].updated_at) || 0;
             }
+          } else {
+            if (notifyOnUpdate) {
+              showToast(
+                currentLang === 'bn'
+                  ? 'Supabase টেবিলে এখনো কোনো ডাটা নেই (Admin থেকে সেভ করুন)'
+                  : 'No data row in Supabase yet (Save from Admin)',
+                'info'
+              );
+            }
+            return false;
           }
         } else if (cloudSyncUrl) {
           const sep = cloudSyncUrl.includes('?') ? '&' : '?';
@@ -1879,14 +1899,23 @@ function doPost(e) {
         const remoteTs = Number(remotePayload.updatedAt) || 0;
         const localTs = Number(state.updatedAt) || 0;
 
-        if (remoteTs > localTs || (!isAdmin() && remotePayload.weeks)) {
+        if (remoteTs !== localTs || !isAdmin() || notifyOnUpdate) {
           const prevActiveTab = state.activeTab;
+          const mergedWeeks = Array.isArray(remotePayload.weeks) && remotePayload.weeks.length > 0 ? remotePayload.weeks : state.weeks;
+          const nextTab = isAdmin()
+            ? (remotePayload.activeTab && (remotePayload.activeTab === 'monthly_summary' || mergedWeeks.some(w => w.id === remotePayload.activeTab))
+                ? remotePayload.activeTab
+                : prevActiveTab)
+            : (prevActiveTab === 'monthly_summary' || mergedWeeks.some(w => w.id === prevActiveTab)
+                ? prevActiveTab
+                : getDefaultActiveWeekId());
+
           state = {
             ...state,
             rules: { ...DEFAULT_RULES, ...(remotePayload.rules || {}) },
             agents: Array.isArray(remotePayload.agents) && remotePayload.agents.length > 0 ? remotePayload.agents : state.agents,
-            weeks: Array.isArray(remotePayload.weeks) && remotePayload.weeks.length > 0 ? remotePayload.weeks : state.weeks,
-            activeTab: isAdmin() ? (remotePayload.activeTab || prevActiveTab) : (state.weeks.some(w => w.id === prevActiveTab) ? prevActiveTab : getDefaultActiveWeekId()),
+            weeks: mergedWeeks,
+            activeTab: nextTab,
             updatedAt: remoteTs || Date.now()
           };
           try {
@@ -1901,8 +1930,12 @@ function doPost(e) {
           return true;
         }
       } catch (err) {
+        console.warn('Cloud pull error:', err);
         if (notifyOnUpdate) {
-          showToast(currentLang === 'bn' ? 'ক্লাউড সিংক করা যায়নি' : 'Could not sync with cloud', 'error');
+          showToast(
+            (currentLang === 'bn' ? 'ক্লাউড সিংক সমস্যা: ' : 'Cloud Sync Error: ') + (err.message || 'Could not sync'),
+            'error'
+          );
         }
       }
       return false;
