@@ -103,7 +103,7 @@
           <span id="role-label">Admin Mode</span>
         </button>
 
-        <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs sm:text-sm font-medium border border-amber-500/30 transition cursor-pointer">
+        <button id="share-btn" onclick="openShareModal()" class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs sm:text-sm font-medium border border-amber-500/30 transition cursor-pointer">
           <i class="fa-solid fa-link"></i>
           <span>Access Links</span>
         </button>
@@ -163,9 +163,6 @@
           <strong class="font-bold">View Only Mode Active:</strong> Data editing, rule updates, employee changes, and period resets are locked. You can browse calendars, inspect targets/bonuses, and export CSVs.
         </div>
       </div>
-      <button onclick="openShareModal()" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-900 text-white text-xs font-semibold hover:bg-amber-800 transition cursor-pointer shrink-0">
-        <i class="fa-solid fa-key"></i> Admin Access / Links
-      </button>
     </div>
 
     <!-- Interactive Calendar & Period Selector Panel -->
@@ -1441,6 +1438,11 @@
     }
 
     function setRoleMode(role) {
+      // Once entered via a View-Only link or session, do not allow escalating to Admin inside View-Only session
+      if (!isAdmin() && role === 'admin') {
+        showToast('View Only session: Admin access cannot be requested or switched here.', 'info');
+        return;
+      }
       currentRole = role === 'view' ? 'view' : 'admin';
       try {
         localStorage.setItem(ROLE_STORAGE_KEY, currentRole);
@@ -1449,6 +1451,13 @@
         window.history.replaceState({}, '', url.toString());
       } catch (err) {
         // Ignore history restrictions in sandboxed frames
+      }
+      if (currentRole === 'view') {
+        closeModal('share-modal');
+        closeModal('rules-modal');
+        closeModal('agents-modal');
+        closeModal('edit-week-modal');
+        closeModal('reset-modal');
       }
       applyRoleUIState();
       renderAll();
@@ -1459,7 +1468,11 @@
     }
 
     function toggleRoleMode() {
-      setRoleMode(currentRole === 'admin' ? 'view' : 'admin');
+      if (!isAdmin()) {
+        showToast('Locked in View Only mode.', 'info');
+        return;
+      }
+      setRoleMode('view');
     }
 
     function applyRoleUIState() {
@@ -1474,10 +1487,12 @@
           badgeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30';
           roleIcon.className = 'fa-solid fa-shield-halved text-emerald-400';
           roleLabel.textContent = 'Admin Mode';
+          badgeBtn.title = 'Click to switch to View Only preview';
         } else {
-          badgeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40';
+          badgeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border cursor-default bg-amber-500/20 text-amber-300 border-amber-500/40';
           roleIcon.className = 'fa-solid fa-eye text-amber-300';
           roleLabel.textContent = 'View Only';
+          badgeBtn.title = 'View Only Mode';
         }
       }
 
@@ -2594,6 +2609,10 @@
 
     // Share & Access Links Modal
     function openShareModal() {
+      if (!isAdmin()) {
+        showToast('Only Admin can view or share Access Links.', 'info');
+        return;
+      }
       populateAccessLinks();
       openModal('share-modal');
     }
