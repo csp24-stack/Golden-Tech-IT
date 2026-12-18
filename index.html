@@ -954,10 +954,24 @@
       if (!week) return;
 
       const val = Math.max(0, parseFloat(rawValue) || 0);
-      if (!week.entries[empId]) {
-        week.entries[empId] = { leads: 0, actualTu: 0, actualOthers: 0 };
+      if (!week.entries || typeof week.entries !== 'object') {
+        week.entries = {};
       }
-      week.entries[empId][field] = val;
+      const nextEntries = {};
+      (state.employees || []).forEach(emp => {
+        const cur = week.entries[emp.id] || { leads: 0, actualTu: 0, actualOthers: 0 };
+        nextEntries[emp.id] = {
+          leads: Number(cur.leads) || 0,
+          actualTu: Number(cur.actualTu) || 0,
+          actualOthers: Number(cur.actualOthers) || 0
+        };
+      });
+      const targetEntry = nextEntries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
+      if (field === 'leads') targetEntry.leads = val;
+      if (field === 'actualTu') targetEntry.actualTu = val;
+      if (field === 'actualOthers') targetEntry.actualOthers = val;
+      nextEntries[empId] = targetEntry;
+      week.entries = nextEntries;
 
       persistState(true);
       renderCalendarPanel();
@@ -1310,7 +1324,14 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
           const cloudState = rows[0].payload;
+          const cloudTime = Date.parse(rows[0].updated_at || cloudState.updatedAt || 0) || 0;
+          const localTime = Date.parse(state?.updatedAt || 0) || 0;
+
           if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks) && cloudState.weeks.length > 0) {
+            if (!showFeedback && localTime > cloudTime + 3000) {
+              updateCloudStatusPill('ok', 'Supabase Live');
+              return;
+            }
             const hasAnyWeekData = cloudState.weeks.some(w =>
               Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
             );
@@ -1318,7 +1339,23 @@
               Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
             );
             if (hasAnyWeekData || !localHasData) {
-              state = cloudState;
+              const normalizedWeeks = cloudState.weeks.map(w => {
+                const cleanEntries = {};
+                cloudState.employees.forEach(emp => {
+                  const e = (w.entries && w.entries[emp.id]) || { leads: 0, actualTu: 0, actualOthers: 0 };
+                  cleanEntries[emp.id] = {
+                    leads: Number(e.leads) || 0,
+                    actualTu: Number(e.actualTu) || 0,
+                    actualOthers: Number(e.actualOthers) || 0
+                  };
+                });
+                return { ...w, entries: cleanEntries };
+              });
+              state = {
+                ...cloudState,
+                employees: cloudState.employees.map(e => ({ ...e })),
+                weeks: normalizedWeeks
+              };
               ensureMonthExists(calYear, calMonth);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               renderAll();
