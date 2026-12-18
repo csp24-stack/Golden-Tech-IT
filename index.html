@@ -822,18 +822,18 @@
       tuPercent: 4,
       othersPercent: 6,
       baseBonus: 500,
-      extraTuRate: 200,
-      extraOthersRate: 150,
+      extraTuRate: 30,
+      extraOthersRate: 20,
       substitutionRatio: 1.5
     };
 
     const DEFAULT_EMPLOYEES = [
-      { id: 'emp_1', name: 'Rafiul Islam', code: 'GT-01' },
-      { id: 'emp_2', name: 'Nusrat Jahan', code: 'GT-02' },
-      { id: 'emp_3', name: 'Sabbir Hossain', code: 'GT-03' },
-      { id: 'emp_4', name: 'Mehedi Hasan', code: 'GT-04' },
-      { id: 'emp_5', name: 'Tania Akter', code: 'GT-05' },
-      { id: 'emp_6', name: 'Ariful Islam', code: 'GT-06' }
+      { id: 'emp_112', name: 'Ruisaw Marma', code: '112' },
+      { id: 'emp_113', name: 'Kranu Ching Marma', code: '113' },
+      { id: 'emp_115', name: 'Angkrui Marma', code: '115' },
+      { id: 'emp_116', name: 'Usamong Marma', code: '116' },
+      { id: 'emp_117', name: 'Nyari Muge', code: '117' },
+      { id: 'emp_118', name: 'Paimra Marma popy', code: '118' }
     ];
 
     // ==================== STATE ====================
@@ -875,6 +875,12 @@
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       let cursor = new Date(firstDay);
+
+      // For December 2026, shift start so 13 Dec - 19 Dec is explicitly Dec Week 2
+      if (year === 2026 && month === 11) {
+        cursor = new Date(2026, 11, 6);
+      }
+
       let idx = 1;
 
       while (cursor <= lastDay) {
@@ -911,1052 +917,10 @@
         const created = buildDefaultMonthWeeks(year, month, state.employees);
         state.weeks.push(...created);
       }
-    }
-
-    function getOngoingWeek() {
-      const todayISO = getTodayISO();
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      ensureMonthExists(y, m);
-
-      // First look for the exact week containing today's date (e.g., 13 Dec 2026 - 19 Dec 2026)
-      let match = state.weeks.find(w => w.startDate && w.endDate && isInDateRange(todayISO, w.startDate, w.endDate));
-      if (match) return match;
-
-      // Fallback: current month's week matching Dec Week 2 or first available week of current month
-      const list = state.weeks
-        .filter(w => w.year === y && w.month === m)
-        .sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
-      return list[0] || state.weeks[0];
-    }
-
-    function createDefaultState() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      const employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
-      const weeks = buildDefaultMonthWeeks(y, m, employees);
-
-      // Seed realistic sample numbers for the current ongoing week
-      const todayISO = getTodayISO();
-      const curWeek = weeks.find(w => isInDateRange(todayISO, w.startDate, w.endDate)) || weeks[0];
-      if (curWeek) {
-        const seeds = [
-          { leads: 150, actualTu: 7.0, actualOthers: 10.0 },
-          { leads: 150, actualTu: 5.0, actualOthers: 11.0 },
-          { leads: 120, actualTu: 4.8, actualOthers: 7.2 },
-          { leads: 100, actualTu: 3.0, actualOthers: 6.0 },
-          { leads: 130, actualTu: 6.0, actualOthers: 8.5 },
-          { leads: 110, actualTu: 4.5, actualOthers: 7.0 }
-        ];
-        employees.forEach((emp, i) => {
-          if (seeds[i]) curWeek.entries[emp.id] = { ...seeds[i] };
-        });
-      }
-
-      return {
-        rules: { ...DEFAULT_RULES },
-        employees,
-        weeks,
-        updatedAt: new Date().toISOString()
-      };
-    }
-
-    // ==================== CALCULATION ENGINE (4% TU, 6% OTHERS, 1.5x SUBSTITUTION) ====================
-    function round1(n) {
-      return Math.round((Number(n) || 0) * 10) / 10;
-    }
-
-    function round2(n) {
-      return Math.round((Number(n) || 0) * 100) / 100;
-    }
-
-    function computeEntryMetrics(entry, rules) {
-      const leads = Number(entry?.leads) || 0;
-      const actualTu = Number(entry?.actualTu) || 0;
-      const actualOthers = Number(entry?.actualOthers) || 0;
-
-      const targetTu = round2((leads * (Number(rules.tuPercent) || 4)) / 100);
-      const targetOthers = round2((leads * (Number(rules.othersPercent) || 6)) / 100);
-      const totalTarget = round2(targetTu + targetOthers);
-      const totalActual = round2(actualTu + actualOthers);
-
-      const subRatio = Number(rules.substitutionRatio) || 1.5;
-      const tuDeficit = Math.max(0, round2(targetTu - actualTu));
-      const othersNeededForTu = round2(tuDeficit * subRatio);
-      const requiredTotalOthers = round2(targetOthers + othersNeededForTu);
-
-      const hasTarget = leads > 0 && (targetTu > 0 || targetOthers > 0);
-      const achieved = hasTarget && actualOthers >= requiredTotalOthers;
-
-      const extraTu = Math.max(0, round2(actualTu - targetTu));
-      const extraOthersNet = achieved ? Math.max(0, round2(actualOthers - requiredTotalOthers)) : 0;
-
-      const baseBonus = achieved ? (Number(rules.baseBonus) || 0) : 0;
-      const extraBonus = achieved
-        ? Math.round(extraTu * (Number(rules.extraTuRate) || 0) + extraOthersNet * (Number(rules.extraOthersRate) || 0))
-        : 0;
-      const totalBonus = baseBonus + extraBonus;
-
-      const shortOthers = Math.max(0, round2(requiredTotalOthers - actualOthers));
-
-      return {
-        leads,
-        targetTu,
-        targetOthers,
-        totalTarget,
-        actualTu,
-        actualOthers,
-        totalActual,
-        tuDeficit,
-        othersNeededForTu,
-        requiredTotalOthers,
-        achieved,
-        extraTu,
-        extraOthersNet,
-        baseBonus,
-        extraBonus,
-        totalBonus,
-        shortOthers
-      };
-    }
-
-    // ==================== SUPABASE CLOUD SYNC ====================
-    function loadCloudConfig() {
-      supabaseUrl = (localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
-      supabaseAnonKey = (localStorage.getItem(SB_KEY_STORAGE) || DEFAULT_SUPABASE_KEY).trim();
-      supabaseTable = (localStorage.getItem(SB_TABLE_KEY) || 'sales_tracker_state').trim();
-      supabaseRowId = (localStorage.getItem(SB_ROW_ID_KEY) || 'golden_tech_it_main').trim();
-    }
-
-    function setCloudPill(mode, label) {
-      const pill = document.getElementById('cloud-status-pill');
-      const txt = document.getElementById('cloud-status-text');
-      if (!pill || !txt) return;
-      txt.textContent = label;
-      if (mode === 'ok') {
-        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-      } else if (mode === 'syncing') {
-        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30';
-      } else {
-        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30';
-      }
-    }
-
-    async function pushStateToCloud() {
-      if (!supabaseUrl || !supabaseAnonKey) return;
-      setCloudPill('syncing', 'Saving...');
-      try {
-        const baseTableUrl = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}`;
-        const isPublishable = supabaseAnonKey.startsWith('sb_publishable_');
-        const headers = {
-          'Content-Type': 'application/json',
-          'apikey': supabaseAnonKey,
-          'Prefer': 'resolution=merge-duplicates,return=representation'
-        };
-        if (!isPublishable) {
-          headers['Authorization'] = `Bearer ${supabaseAnonKey}`;
-        }
-
-        const res = await fetch(`${baseTableUrl}?on_conflict=id`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            id: supabaseRowId,
-            payload: state,
-            updated_at: new Date().toISOString()
-          })
-        });
-
-        if (!res.ok) {
-          let errMsg = `HTTP ${res.status}`;
-          try {
-            const j = await res.json();
-            if (j?.message) errMsg += `: ${j.message}`;
-          } catch (_) {}
-          setCloudPill('error', 'Save Error');
-          showToast(`Supabase save error: ${errMsg}`, 'error');
-          return;
-        }
-
-        setCloudPill('ok', 'Supabase Synced');
-      } catch (err) {
-        setCloudPill('error', 'Offline');
-        showToast(`Cloud save error: ${err.message}`, 'error');
-      }
-    }
-
-    async function pullStateFromCloud(notify = false) {
-      if (!supabaseUrl || !supabaseAnonKey || isCloudSyncing) return;
-      isCloudSyncing = true;
-      const icon = document.getElementById('sync-icon');
-      if (icon) icon.classList.add('fa-spin');
-      setCloudPill('syncing', 'Syncing...');
-
-      try {
-        const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?id=eq.${encodeURIComponent(supabaseRowId)}&select=payload,updated_at`;
-        const isPublishable = supabaseAnonKey.startsWith('sb_publishable_');
-        const headers = {
-          'apikey': supabaseAnonKey,
-          'Accept': 'application/json'
-        };
-        if (!isPublishable) {
-          headers['Authorization'] = `Bearer ${supabaseAnonKey}`;
-        }
-
-        const res = await fetch(endpoint, { method: 'GET', headers });
-        if (!res.ok) {
-          let errMsg = `HTTP ${res.status}`;
-          try {
-            const j = await res.json();
-            if (j?.message) errMsg += `: ${j.message}`;
-          } catch (_) {}
-          setCloudPill('error', 'Read Error');
-          if (notify) showToast(`Supabase read error: ${errMsg}`, 'error');
-          return;
-        }
-
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-          const remote = rows[0].payload;
-          if (remote && Array.isArray(remote.weeks)) {
-            // Support both employees and agents key gracefully
-            if (!Array.isArray(remote.employees) && Array.isArray(remote.agents)) {
-              remote.employees = remote.agents.map((a, i) => ({
-                id: a.id,
-                name: a.name,
-                code: a.code || `GT-0${i + 1}`
-              }));
-            }
-            if (Array.isArray(remote.employees)) {
-              state = remote;
-              if (!state.rules) state.rules = { ...DEFAULT_RULES };
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-
-              // Always keep ongoing week selected if current activeTabId is missing from remote data
-              if (!activeTabId || (!activeTabId.startsWith('monthly_') && !state.weeks.some(w => w.id === activeTabId))) {
-                const ongoing = getOngoingWeek();
-                if (ongoing) {
-                  calYear = ongoing.year;
-                  calMonth = ongoing.month;
-                  activeTabId = ongoing.id;
-                }
-              }
-              renderAll();
-            }
-          }
-        }
-        setCloudPill('ok', 'Supabase Synced');
-        if (notify) showToast('Supabase থেকে সর্বশেষ ডাটা সিংক হয়েছে!', 'success');
-      } catch (err) {
-        setCloudPill('error', 'Offline');
-        if (notify) showToast(`Sync failed: ${err.message}`, 'error');
-      } finally {
-        isCloudSyncing = false;
-        if (icon) icon.classList.remove('fa-spin');
-      }
-    }
-
-    function manualSyncCloud(notify) {
-      pullStateFromCloud(notify);
-    }
-
-    function persistState(pushCloud = true) {
-      state.updatedAt = new Date().toISOString();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.error(e);
-      }
-      if (pushCloud && !isViewOnly) {
-        pushStateToCloud();
-      }
-    }
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.weeks)) {
-            state = parsed;
-            if (!state.rules) state.rules = { ...DEFAULT_RULES };
-            return;
-          }
-        }
-      } catch (_) {}
-      state = createDefaultState();
-    }
-
-    // ==================== RENDERING ENGINE ====================
-    function renderAll() {
-      updateRoleAndLangUI();
-      renderWeekTabs();
-      renderCalendarPanel();
-      renderActiveView();
-    }
-
-    function updateRoleAndLangUI() {
-      const roleBtn = document.getElementById('role-toggle-btn');
-      const roleLabel = document.getElementById('role-label');
-      const roleIcon = document.getElementById('role-icon');
-      const banner = document.getElementById('view-only-banner');
-      const adminEls = document.querySelectorAll('.admin-only');
-
-      if (isViewOnly) {
-        roleLabel.textContent = 'View Only';
-        roleIcon.className = 'fa-solid fa-eye';
-        roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-sky-500/20 text-sky-300 border-sky-500/40';
-        banner.classList.remove('hidden');
-        adminEls.forEach(el => el.classList.add('hidden'));
-      } else {
-        roleLabel.textContent = 'Admin Mode';
-        roleIcon.className = 'fa-solid fa-shield-halved';
-        roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-amber-500/20 text-amber-300 border-amber-500/40';
-        banner.classList.add('hidden');
-        adminEls.forEach(el => el.classList.remove('hidden'));
-      }
-
-      document.getElementById('lang-label').textContent = lang === 'bn' ? 'English' : 'বাংলা';
-      document.getElementById('header-subtitle').textContent =
-        lang === 'bn' ? 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট' : 'Weekly Sales Target & Bonus Management';
-      document.getElementById('portal-badge').textContent =
-        lang === 'bn' ? 'সেলস ও বোনাস পোর্টাল' : 'Sales & Bonus Portal';
-    }
-
-    function toggleLanguage() {
-      lang = lang === 'bn' ? 'en' : 'bn';
-      renderAll();
-    }
-
-    function toggleRoleMode() {
-      isViewOnly = !isViewOnly;
-      renderAll();
-      showToast(isViewOnly ? 'View Only মোড চালু হয়েছে' : 'Admin Mode চালু হয়েছে', 'success');
-    }
-
-    function renderWeekTabs() {
-      ensureMonthExists(calYear, calMonth);
-      const container = document.getElementById('week-tabs');
-      const monthWeeks = state.weeks
-        .filter(w => w.year === calYear && w.month === calMonth)
-        .sort((a, b) => a.startDate.localeCompare(b.startDate));
-
-      const monthlyId = `monthly_${calYear}_${calMonth}`;
-      if (!activeTabId || (activeTabId !== monthlyId && !monthWeeks.some(w => w.id === activeTabId))) {
-        const todayISO = getTodayISO();
-        const cur = monthWeeks.find(w => isInDateRange(todayISO, w.startDate, w.endDate));
-        activeTabId = (cur || monthWeeks[0]).id;
-      }
-
-      const todayISO = getTodayISO();
-      let html = monthWeeks.map(w => {
-        const active = w.id === activeTabId;
-        const isCurrent = isInDateRange(todayISO, w.startDate, w.endDate);
-        return `
-          <button onclick="selectTab('${w.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-            active
-              ? 'bg-amber-500 text-slate-950 shadow-xs'
-              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'
-          }">
-            <span>${escapeHtml(w.label)}</span>
-            ${isCurrent ? `<span class="w-2 h-2 rounded-full ${active ? 'bg-slate-950' : 'bg-emerald-400'}"></span>` : ''}
-          </button>
-        `;
-      }).join('');
-
-      const isMonthlyActive = activeTabId === monthlyId;
-      html += `
-        <button onclick="selectTab('${monthlyId}')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-          isMonthlyActive
-            ? 'bg-sky-500 text-slate-950 shadow-xs'
-            : 'bg-slate-800/80 text-sky-300 hover:bg-slate-700'
-        }">
-          <i class="fa-solid fa-layer-group text-[11px]"></i>
-          <span>${MONTH_SHORT[calMonth]} Summary</span>
-        </button>
-      `;
-
-      container.innerHTML = html;
-    }
-
-    function selectTab(tabId) {
-      activeTabId = tabId;
-      renderAll();
-    }
-
-    function toggleCalendarPanel() {
-      calendarExpanded = !calendarExpanded;
-      const body = document.getElementById('calendar-panel-body');
-      const chev = document.getElementById('calendar-chevron');
-      if (calendarExpanded) {
-        body.classList.remove('hidden');
-        chev.className = 'fa-solid fa-chevron-down text-[10px]';
-      } else {
-        body.classList.add('hidden');
-        chev.className = 'fa-solid fa-chevron-right text-[10px]';
-      }
-    }
-
-    function onCalendarFilterChange() {
-      calYear = parseInt(document.getElementById('cal-year-select').value, 10);
-      calMonth = parseInt(document.getElementById('cal-month-select').value, 10);
-      ensureMonthExists(calYear, calMonth);
-      const monthWeeks = state.weeks
-        .filter(w => w.year === calYear && w.month === calMonth)
-        .sort((a, b) => a.startDate.localeCompare(b.startDate));
-      const todayISO = getTodayISO();
-      const cur = monthWeeks.find(w => isInDateRange(todayISO, w.startDate, w.endDate));
-      activeTabId = (cur || monthWeeks[0]).id;
-      renderAll();
-    }
-
-    function stepCalendarMonth(delta) {
-      let m = calMonth + delta;
-      let y = calYear;
-      if (m < 0) {
-        m = 11;
-        y -= 1;
-      } else if (m > 11) {
-        m = 0;
-        y += 1;
-      }
-      calYear = y;
-      calMonth = m;
-      const ySel = document.getElementById('cal-year-select');
-      if (![...ySel.options].some(o => Number(o.value) === y)) {
-        const opt = document.createElement('option');
-        opt.value = y;
-        opt.textContent = y;
-        ySel.appendChild(opt);
-      }
-      ySel.value = String(y);
-      document.getElementById('cal-month-select').value = String(m);
-      onCalendarFilterChange();
-    }
-
-    function jumpToCurrentDatePeriod() {
-      const ongoing = getOngoingWeek();
-      if (ongoing) {
-        calYear = ongoing.year;
-        calMonth = ongoing.month;
-        activeTabId = ongoing.id;
-        renderAll();
-        showToast(`${ongoing.label}-এ ফিরে আসা হয়েছে`, 'success');
-      }
-    }
-
-    function renderCalendarPanel() {
-      document.getElementById('cal-year-select').value = String(calYear);
-      document.getElementById('cal-month-select').value = String(calMonth);
-      document.getElementById('mini-cal-heading').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
-
-      const monthWeeks = state.weeks
-        .filter(w => w.year === calYear && w.month === calMonth)
-        .sort((a, b) => a.startDate.localeCompare(b.startDate));
-      const monthlyId = `monthly_${calYear}_${calMonth}`;
-
-      // Week pills
-      const pillsBox = document.getElementById('cal-week-pills');
-      pillsBox.innerHTML = monthWeeks.map(w => {
-        const active = w.id === activeTabId;
-        return `
-          <button onclick="selectTab('${w.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border text-left transition cursor-pointer ${
-            active
-              ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs'
-              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-          }">
-            <div>${escapeHtml(w.label)}</div>
-            <div class="text-[10px] ${active ? 'text-slate-900' : 'text-slate-400'}">${w.startDate.slice(8)}–${w.endDate.slice(8)} ${MONTH_SHORT[calMonth]}</div>
-          </button>
-        `;
-      }).join('') + `
-        <button onclick="selectTab('${monthlyId}')" class="px-3 py-2 rounded-xl text-xs font-semibold border text-left transition cursor-pointer ${
-          activeTabId === monthlyId
-            ? 'bg-sky-600 text-white border-sky-700 shadow-xs'
-            : 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'
-        }">
-          <div>${MONTH_SHORT[calMonth]} Summary</div>
-          <div class="text-[10px] ${activeTabId === monthlyId ? 'text-sky-100' : 'text-sky-600'}">মাসিক সামারি</div>
-        </button>
-      `;
-
-      // Status box
-      const statusBox = document.getElementById('cal-selected-status-box');
-      const activeWeek = monthWeeks.find(w => w.id === activeTabId);
-      if (activeWeek) {
-        statusBox.innerHTML = `
-          <div>
-            <div class="text-xs font-bold text-slate-900">${escapeHtml(activeWeek.label)}</div>
-            <div class="text-[11px] text-slate-500">${formatShortDate(activeWeek.startDate)} – ${formatShortDate(activeWeek.endDate)}</div>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">সক্রিয় শিট</span>
-        `;
-      } else {
-        statusBox.innerHTML = `
-          <div>
-            <div class="text-xs font-bold text-slate-900">${MONTH_NAMES[calMonth]} ${calYear} — মাসিক সামারি</div>
-            <div class="text-[11px] text-slate-500">মোট ${monthWeeks.length}টি সপ্তাহের সমন্বিত রিপোর্ট</div>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">Summary</span>
-        `;
-      }
-
-      // Mini calendar grid
-      const grid = document.getElementById('mini-cal-grid');
-      const firstDay = new Date(calYear, calMonth, 1);
-      const lastDay = new Date(calYear, calMonth + 1, 0);
-      const startWeekday = firstDay.getDay();
-      const totalDays = lastDay.getDate();
-      const todayISO = getTodayISO();
-
-      let cells = '';
-      for (let i = 0; i < startWeekday; i++) {
-        cells += `<div class="h-8"></div>`;
-      }
-
-      for (let d = 1; d <= totalDays; d++) {
-        const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const ownerWeek = monthWeeks.find(w => isInDateRange(iso, w.startDate, w.endDate));
-        const inActiveWeek = activeWeek && isInDateRange(iso, activeWeek.startDate, activeWeek.endDate);
-        const isToday = iso === todayISO;
-        const hasSavedData = ownerWeek && Object.values(ownerWeek.entries || {}).some(e => (e.leads || 0) > 0 || (e.actualTu || 0) > 0 || (e.actualOthers || 0) > 0);
-
-        let cls = 'h-8 rounded-lg flex items-center justify-center font-semibold transition cursor-pointer ';
-        if (inActiveWeek) {
-          cls += 'bg-amber-400 text-slate-950 shadow-2xs ';
-        } else if (hasSavedData) {
-          cls += 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 ';
-        } else {
-          cls += 'bg-white text-slate-700 border border-slate-200/70 hover:bg-slate-100 ';
-        }
-        if (isToday) {
-          cls += 'ring-2 ring-sky-500 ';
-        }
-
-        const clickAttr = ownerWeek ? `onclick="selectTab('${ownerWeek.id}')"` : '';
-        cells += `<button ${clickAttr} class="${cls}">${d}</button>`;
-      }
-      grid.innerHTML = cells;
-      document.getElementById('mini-cal-week-summary').textContent = `${monthWeeks.length} Weeks in ${MONTH_SHORT[calMonth]}`;
-    }
-
-    function renderActiveView() {
-      const isMonthly = activeTabId && activeTabId.startsWith('monthly_');
-      const weeklyView = document.getElementById('weekly-view');
-      const monthlyView = document.getElementById('monthly-view');
-      const weekToolbar = document.getElementById('week-toolbar');
-
-      const r = state.rules;
-      document.getElementById('active-rule-caption').textContent =
-        `Target TU = Leads এর ${r.tuPercent}% | Target Others = Leads এর ${r.othersPercent}% | Base Bonus = ${r.baseBonus} BDT | TU ঘাটতিতে 1 : ${r.substitutionRatio} Others সমন্বয়`;
-
-      if (isMonthly) {
-        weeklyView.classList.add('hidden');
-        monthlyView.classList.remove('hidden');
-        weekToolbar.classList.add('hidden');
-        renderMonthlySummaryView();
-      } else {
-        monthlyView.classList.add('hidden');
-        weeklyView.classList.remove('hidden');
-        if (!isViewOnly) weekToolbar.classList.remove('hidden');
-        renderWeeklyView();
-      }
-    }
-
-    function renderWeeklyView() {
-      const week = state.weeks.find(w => w.id === activeTabId);
-      if (!week) return;
-
-      document.getElementById('active-period-title').textContent = week.label;
-      document.getElementById('active-period-dates').innerHTML = `
-        <i class="fa-regular fa-calendar text-slate-400"></i>
-        <span>${formatShortDate(week.startDate)} - ${formatShortDate(week.endDate)}</span>
-      `;
-
-      document.getElementById('th-tu-pct').textContent = `(${state.rules.tuPercent}%)`;
-      document.getElementById('th-others-pct').textContent = `(${state.rules.othersPercent}%)`;
-      document.getElementById('th-total-pct').textContent = `(${round1(Number(state.rules.tuPercent) + Number(state.rules.othersPercent))}%)`;
-
-      const tbody = document.getElementById('sales-table-body');
-      const tfoot = document.getElementById('sales-table-foot');
-
-      let totLeads = 0, totTargetTu = 0, totTargetOthers = 0, totTargetAll = 0;
-      let totActualTu = 0, totActualOthers = 0, totActualAll = 0;
-      let totExtraTu = 0, totExtraOthers = 0;
-      let totBaseBonus = 0, totExtraBonus = 0, totAllBonus = 0;
-      let achievedCount = 0;
-
-      const chartLabels = [];
-      const chartTargetData = [];
-      const chartActualTuData = [];
-      const chartActualOthersData = [];
-
-      tbody.innerHTML = state.employees.map(emp => {
-        if (!week.entries[emp.id]) {
-          week.entries[emp.id] = { leads: 0, actualTu: 0, actualOthers: 0 };
-        }
-        const entry = week.entries[emp.id];
-        const m = computeEntryMetrics(entry, state.rules);
-
-        totLeads += m.leads;
-        totTargetTu += m.targetTu;
-        totTargetOthers += m.targetOthers;
-        totTargetAll += m.totalTarget;
-        totActualTu += m.actualTu;
-        totActualOthers += m.actualOthers;
-        totActualAll += m.totalActual;
-        totExtraTu += m.extraTu;
-        totExtraOthers += m.extraOthersNet;
-        totBaseBonus += m.baseBonus;
-        totExtraBonus += m.extraBonus;
-        totAllBonus += m.totalBonus;
-        if (m.achieved) achievedCount++;
-
-        chartLabels.push(emp.name.split(' ')[0]);
-        chartTargetData.push(m.totalTarget);
-        chartActualTuData.push(m.actualTu);
-        chartActualOthersData.push(m.actualOthers);
-
-        let insightHtml = '';
-        if (m.achieved) {
-          const subNote = m.tuDeficit > 0
-            ? `<div class="text-[10px] text-amber-700 mt-0.5">TU ঘাটতি ${m.tuDeficit} &rarr; ${m.othersNeededForTu} Others সমন্বিত</div>`
-            : '';
-          insightHtml = `
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
-              <i class="fa-solid fa-circle-check text-[10px]"></i> Achieved
-            </span>
-            ${subNote}
-          `;
-        } else {
-          insightHtml = `
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-              Not Achieved
-            </span>
-            <div class="text-[10px] text-slate-400 mt-0.5">
-              ${m.leads === 0 ? 'No leads' : `Short by ${m.shortOthers} Others`}
-            </div>
-          `;
-        }
-
-        const inputOrText = (field, val, step, textColor) => {
-          if (isViewOnly) {
-            return `<span class="font-bold ${textColor}">${val}</span>`;
-          }
-          return `
-            <input type="number" step="${step}" min="0" value="${val}"
-              onchange="updateWeekCell('${emp.id}', '${field}', this.value)"
-              class="w-16 sm:w-20 text-center px-2 py-1 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 font-bold text-xs sm:text-sm ${textColor}" />
-          `;
-        };
-
-        return `
-          <tr class="hover:bg-slate-50/90 transition">
-            <td class="py-3 px-4 sticky left-0 bg-white z-10 border-r border-slate-100">
-              <div class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(emp.name)}</div>
-              <div class="text-[11px] text-slate-400">${escapeHtml(emp.code || '')}</div>
-            </td>
-            <td class="py-3 px-3 text-center bg-indigo-50/30">${inputOrText('leads', m.leads, '1', 'text-indigo-900')}</td>
-            <td class="py-3 px-3 text-right text-slate-600 font-medium">${m.targetTu.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right text-slate-600 font-medium">${m.targetOthers.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right font-bold text-slate-800">${m.totalTarget.toFixed(1)}</td>
-            <td class="py-3 px-3 text-center bg-sky-50/30">${inputOrText('actualTu', m.actualTu, '0.1', 'text-sky-900')}</td>
-            <td class="py-3 px-3 text-center bg-sky-50/30">${inputOrText('actualOthers', m.actualOthers, '0.1', 'text-sky-900')}</td>
-            <td class="py-3 px-3 text-right font-bold text-slate-900">${m.totalActual.toFixed(1)}</td>
-            <td class="py-3 px-3 text-center">${insightHtml}</td>
-            <td class="py-3 px-3 text-right text-slate-600">${m.extraTu > 0 ? m.extraTu.toFixed(1) : '0.0'}</td>
-            <td class="py-3 px-3 text-right text-slate-600">${m.extraOthersNet > 0 ? m.extraOthersNet.toFixed(1) : '0.0'}</td>
-            <td class="py-3 px-3 text-right text-slate-700 font-medium">${m.baseBonus.toLocaleString()}</td>
-            <td class="py-3 px-3 text-right text-slate-700 font-medium">${m.extraBonus.toLocaleString()}</td>
-            <td class="py-3 px-4 text-right bg-amber-50/40 font-extrabold text-amber-800">${m.totalBonus.toLocaleString()}</td>
-          </tr>
-        `;
-      }).join('');
-
-      tfoot.innerHTML = `
-        <tr>
-          <td class="py-3.5 px-4 sticky left-0 bg-slate-900 z-10">Total (${state.employees.length})</td>
-          <td class="py-3.5 px-3 text-center text-indigo-300">${totLeads}</td>
-          <td class="py-3.5 px-3 text-right">${totTargetTu.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right">${totTargetOthers.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right text-amber-300">${totTargetAll.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-center text-sky-300">${totActualTu.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-center text-sky-300">${totActualOthers.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right text-emerald-300">${totActualAll.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-center text-amber-300">${achievedCount} / ${state.employees.length} Achieved</td>
-          <td class="py-3.5 px-3 text-right">${totExtraTu.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right">${totExtraOthers.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right">${totBaseBonus.toLocaleString()}</td>
-          <td class="py-3.5 px-3 text-right">${totExtraBonus.toLocaleString()}</td>
-          <td class="py-3.5 px-4 text-right text-amber-400 text-base">${totAllBonus.toLocaleString()}</td>
-        </tr>
-      `;
-
-      // Update KPI Cards
-      updateKpiCards({
-        totLeads,
-        empCount: state.employees.length,
-        totActualAll,
-        totTargetAll,
-        totActualTu,
-        totTargetTu,
-        totActualOthers,
-        totTargetOthers,
-        achievedCount,
-        totBaseBonus,
-        totExtraBonus,
-        totAllBonus
-      });
-
-      // Render Rules Summary List
-      const r = state.rules;
-      document.getElementById('rules-summary-list').innerHTML = `
-        <li class="flex items-start gap-2">
-          <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
-          <span><strong>Target TU:</strong> মোট Leads-এর <strong>${r.tuPercent}%</strong> এবং <strong>Target Others:</strong> মোট Leads-এর <strong>${r.othersPercent}%</strong>।</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
-          <span><strong>TU ঘাটতি সমন্বয়:</strong> প্রতি <strong>1.0 TU</strong> ঘাটতির জন্য অতিরিক্ত <strong>${r.substitutionRatio} Others</strong> সেলস থাকলে টার্গেট পূরণ বলে গণ্য হবে।</span>
-        </li>
-        <li class="flex items-start gap-2">
-          <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
-          <span><strong>বোনাস হার:</strong> টার্গেট পূরণে <strong>${r.baseBonus} BDT</strong> Base Bonus + অতিরিক্ত প্রতি TU-তে <strong>${r.extraTuRate} BDT</strong> ও অতিরিক্ত প্রতি Others-এ <strong>${r.extraOthersRate} BDT</strong>।</span>
-        </li>
-      `;
-
-      // Render Weekly Chart
-      const ctx = document.getElementById('salesChart').getContext('2d');
-      if (salesChartObj) salesChartObj.destroy();
-      salesChartObj = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: chartLabels,
-          datasets: [
-            {
-              label: 'Total Target',
-              data: chartTargetData,
-              backgroundColor: 'rgba(148, 163, 184, 0.55)',
-              borderRadius: 6
-            },
-            {
-              label: 'Actual TU',
-              data: chartActualTuData,
-              backgroundColor: 'rgba(245, 158, 11, 0.9)',
-              borderRadius: 6
-            },
-            {
-              label: 'Actual Others',
-              data: chartActualOthersData,
-              backgroundColor: 'rgba(14, 165, 233, 0.85)',
-              borderRadius: 6
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
-          },
-          scales: {
-            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
-            x: { grid: { display: false } }
-          }
-        }
-      });
-
-      renderWeeklyLeaderboard(week);
-    }
-
-    function renderWeeklyLeaderboard(week) {
-      const podiumEl = document.getElementById('leaderboard-podium');
-      const listEl = document.getElementById('leaderboard-list');
-      if (!podiumEl || !listEl || !week) return;
-
-      const ranked = state.employees.map(emp => {
-        const entry = week.entries[emp.id] || { leads: 0, actualTu: 0, actualOthers: 0 };
-        const m = computeEntryMetrics(entry, state.rules);
-        const pct = m.totalTarget > 0 ? Math.round((m.totalActual / m.totalTarget) * 100) : 0;
-        const initials = emp.name
-          .split(' ')
-          .filter(Boolean)
-          .slice(0, 2)
-          .map(s => s[0].toUpperCase())
-          .join('');
-        return { emp, m, pct, initials };
-      }).sort((a, b) => {
-        if (b.m.achieved !== a.m.achieved) return b.m.achieved ? 1 : -1;
-        if (b.pct !== a.pct) return b.pct - a.pct;
-        if (b.m.totalActual !== a.m.totalActual) return b.m.totalActual - a.m.totalActual;
-        return b.m.totalBonus - a.m.totalBonus;
-      });
-
-      const first = ranked[0];
-      const second = ranked[1];
-      const third = ranked[2];
-
-      const buildPodiumCard = (item, rank, heightClass, iconHtml, ringClass, bgClass) => {
-        if (!item) return `<div></div>`;
-        return `
-          <div class="flex flex-col items-center">
-            <div class="mb-2 flex flex-col items-center">
-              <div class="text-2xl sm:text-3xl mb-1 drop-shadow">${iconHtml}</div>
-              <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-slate-800 border-2 ${ringClass} flex items-center justify-center font-extrabold text-sm sm:text-base text-white shadow-lg">
-                ${escapeHtml(item.initials)}
-              </div>
-              <div class="mt-1.5 text-xs sm:text-sm font-bold text-white text-center truncate max-w-[110px] sm:max-w-[150px]">
-                ${escapeHtml(item.emp.name)}
-              </div>
-            </div>
-            <div class="w-full ${heightClass} ${bgClass} rounded-t-2xl border border-b-0 flex flex-col items-center justify-center px-2 py-3 text-center shadow-inner">
-              <div class="text-xl sm:text-3xl font-extrabold text-amber-400 tabular-nums">#${rank}</div>
-              <div class="text-xs sm:text-sm font-bold text-white tabular-nums mt-0.5">${item.pct}% Target</div>
-              <div class="text-[10px] sm:text-xs text-slate-300 tabular-nums mt-0.5">${item.m.totalActual.toFixed(1)} / ${item.m.totalTarget.toFixed(1)}</div>
-              <div class="text-[10px] sm:text-xs font-semibold text-amber-300 tabular-nums mt-1">${item.m.totalBonus.toLocaleString()} BDT</div>
-            </div>
-          </div>
-        `;
-      };
-
-      podiumEl.innerHTML =
-        buildPodiumCard(
-          second,
-          2,
-          'h-32 sm:h-36',
-          '<i class="fa-solid fa-trophy text-slate-300"></i>',
-          'border-slate-300',
-          'bg-gradient-to-b from-slate-700/80 to-slate-800/90 border-slate-500/40'
-        ) +
-        buildPodiumCard(
-          first,
-          1,
-          'h-40 sm:h-48',
-          '<i class="fa-solid fa-crown text-amber-400"></i>',
-          'border-amber-400',
-          'bg-gradient-to-b from-amber-500/35 to-amber-900/40 border-amber-400/50'
-        ) +
-        buildPodiumCard(
-          third,
-          3,
-          'h-28 sm:h-32',
-          '<i class="fa-solid fa-award text-amber-600"></i>',
-          'border-amber-600',
-          'bg-gradient-to-b from-amber-800/45 to-slate-800/90 border-amber-700/50'
-        );
-
-      listEl.innerHTML = ranked.map((item, idx) => {
-        const rank = idx + 1;
-        const trophyColor =
-          rank === 1 ? 'text-amber-400' :
-          rank === 2 ? 'text-slate-300' :
-          rank === 3 ? 'text-amber-600' : 'text-slate-500';
-        const statusBadge = item.m.achieved
-          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Achieved</span>'
-          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Pending</span>';
-
-        return `
-          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition">
-            <div class="flex items-center gap-3 min-w-[180px]">
-              <div class="w-7 text-center font-extrabold text-sm ${trophyColor} tabular-nums">
-                ${rank <= 3 ? `<i class="fa-solid fa-trophy"></i>` : `#${rank}`}
-              </div>
-              <div class="w-9 h-9 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center font-bold text-xs text-white shrink-0">
-                ${escapeHtml(item.initials)}
-              </div>
-              <div>
-                <div class="font-bold text-sm text-white flex items-center gap-2">
-                  <span>${escapeHtml(item.emp.name)}</span>
-                  ${statusBadge}
-                </div>
-                <div class="text-[11px] text-slate-400">${escapeHtml(item.emp.code || '')} • Sales: ${item.m.totalActual.toFixed(1)} / ${item.m.totalTarget.toFixed(1)}</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-4 sm:gap-7 text-right tabular-nums ml-auto">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400">Rank</div>
-                <div class="text-sm font-bold text-slate-200">#${rank}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400">Target %</div>
-                <div class="text-sm font-extrabold text-sky-300">${item.pct}%</div>
-              </div>
-              <div class="min-w-[82px]">
-                <div class="text-[10px] uppercase tracking-wider text-slate-400">Bonus</div>
-                <div class="text-sm font-extrabold text-amber-400">${item.m.totalBonus.toLocaleString()} BDT</div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderMonthlySummaryView() {
-      const monthWeeks = state.weeks
-        .filter(w => w.year === calYear && w.month === calMonth)
-        .sort((a, b) => a.startDate.localeCompare(b.startDate));
-
-      document.getElementById('active-period-title').textContent = `${MONTH_NAMES[calMonth]} ${calYear} — Monthly Summary`;
-      document.getElementById('active-period-dates').innerHTML = `
-        <i class="fa-regular fa-calendar text-slate-400"></i>
-        <span>${monthWeeks.length} Weeks Consolidated</span>
-      `;
-
-      const empAgg = {};
-      state.employees.forEach(emp => {
-        empAgg[emp.id] = {
-          emp,
-          leads: 0,
-          targetTu: 0,
-          targetOthers: 0,
-          actualTu: 0,
-          actualOthers: 0,
-          weeksAchieved: 0,
-          baseBonus: 0,
-          extraBonus: 0,
-          totalBonus: 0
-        };
-      });
-
-      let totLeads = 0, totTargetTu = 0, totTargetOthers = 0;
-      let totActualTu = 0, totActualOthers = 0;
-      let totBaseBonus = 0, totExtraBonus = 0, totAllBonus = 0;
-      let totalWeekAchievements = 0;
-
-      const weeksRowsHtml = monthWeeks.map(w => {
-        let wLeads = 0, wTarget = 0, wActual = 0, wAch = 0, wBonus = 0;
-        state.employees.forEach(emp => {
-          const m = computeEntryMetrics(w.entries[emp.id] || {}, state.rules);
-          wLeads += m.leads;
-          wTarget += m.totalTarget;
-          wActual += m.totalActual;
-          if (m.achieved) wAch++;
-          wBonus += m.totalBonus;
-
-          const agg = empAgg[emp.id];
-          agg.leads += m.leads;
-          agg.targetTu += m.targetTu;
-          agg.targetOthers += m.targetOthers;
-          agg.actualTu += m.actualTu;
-          agg.actualOthers += m.actualOthers;
-          if (m.achieved) agg.weeksAchieved++;
-          agg.baseBonus += m.baseBonus;
-          agg.extraBonus += m.extraBonus;
-          agg.totalBonus += m.totalBonus;
-        });
-
-        totLeads += wLeads;
-        totBonusSumCheck = wBonus;
-        totAllBonus += wBonus;
-        totalWeekAchievements += wAch;
-
-        return `
-          <tr class="hover:bg-slate-50 transition cursor-pointer" onclick="selectTab('${w.id}')">
-            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(w.label)}</td>
-            <td class="py-3 px-3 text-xs text-slate-500">${formatShortDate(w.startDate)} – ${formatShortDate(w.endDate)}</td>
-            <td class="py-3 px-3 text-right">${wLeads}</td>
-            <td class="py-3 px-3 text-right">${wTarget.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right font-semibold text-slate-800">${wActual.toFixed(1)}</td>
-            <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">${wAch}/${state.employees.length}</span></td>
-            <td class="py-3 px-4 text-right font-bold text-amber-700">${wBonus.toLocaleString()}</td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('monthly-weeks-body').innerHTML = weeksRowsHtml;
-
-      const empBody = document.getElementById('monthly-agent-body');
-      const mLabels = [];
-      const mBonuses = [];
-
-      empBody.innerHTML = state.employees.map(emp => {
-        const a = empAgg[emp.id];
-        const tAll = round2(a.targetTu + a.targetOthers);
-        const aAll = round2(a.actualTu + a.actualOthers);
-        totTargetTu += a.targetTu;
-        totTargetOthers += a.targetOthers;
-        totActualTu += a.actualTu;
-        totActualOthers += a.actualOthers;
-        totBaseBonus += a.baseBonus;
-        totExtraBonus += a.extraBonus;
-
-        mLabels.push(emp.name.split(' ')[0]);
-        mBonuses.push(a.totalBonus);
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 sticky left-0 bg-white z-10 font-bold text-slate-900">${escapeHtml(emp.name)} <span class="text-xs font-normal text-slate-400">(${escapeHtml(emp.code)})</span></td>
-            <td class="py-3 px-3 text-right">${a.leads}</td>
-            <td class="py-3 px-3 text-right">${a.targetTu.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right">${a.targetOthers.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right font-bold">${tAll.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right bg-sky-50/30 font-semibold">${a.actualTu.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right bg-sky-50/30 font-semibold">${a.actualOthers.toFixed(1)}</td>
-            <td class="py-3 px-3 text-right font-bold text-slate-900">${aAll.toFixed(1)}</td>
-            <td class="py-3 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">${a.weeksAchieved} / ${monthWeeks.length}</span></td>
-            <td class="py-3 px-3 text-right">${a.baseBonus.toLocaleString()}</td>
-            <td class="py-3 px-3 text-right">${a.extraBonus.toLocaleString()}</td>
-            <td class="py-3 px-4 text-right bg-amber-50/40 font-extrabold text-amber-800">${a.totalBonus.toLocaleString()}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const totTargetAll = round2(totTargetTu + totTargetOthers);
-      const totActualAll = round2(totActualTu + totActualOthers);
-
-      document.getElementById('monthly-agent-foot').innerHTML = `
-        <tr>
-          <td class="py-3.5 px-4 sticky left-0 bg-slate-900 z-10">Monthly Total</td>
-          <td class="py-3.5 px-3 text-right text-indigo-300">${totLeads}</td>
-          <td class="py-3.5 px-3 text-right">${totTargetTu.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right">${totTargetOthers.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right text-amber-300">${totTargetAll.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right text-sky-300">${totActualTu.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right text-sky-300">${totActualOthers.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-right text-emerald-300">${totActualAll.toFixed(1)}</td>
-          <td class="py-3.5 px-3 text-center text-amber-300">${totalWeekAchievements} Wins</td>
-          <td class="py-3.5 px-3 text-right">${totBaseBonus.toLocaleString()}</td>
-          <td class="py-3.5 px-3 text-right">${totExtraBonus.toLocaleString()}</td>
-          <td class="py-3.5 px-4 text-right text-amber-400 text-base">${totAllBonus.toLocaleString()}</td>
-        </tr>
-      `;
-
-      const activeEmpInMonth = state.employees.filter(e => empAgg[e.id].weeksAchieved > 0).length;
-      updateKpiCards({
-        totLeads,
-        empCount: state.employees.length,
-        totActualAll,
-        totTargetAll,
-        totActualTu,
-        totTargetTu,
-        totActualOthers,
-        totTargetOthers,
-        achievedCount: activeEmpInMonth,
-        totBaseBonus,
-        totExtraBonus,
-        totAllBonus
-      });
-
-      const mCtx = document.getElementById('monthlyBonusChart').getContext('2d');
-      if (monthlyChartObj) monthlyChartObj.destroy();
-      monthlyChartObj = new Chart(mCtx, {
-        type: 'bar',
-        data: {
-          labels: mLabels,
-          datasets: [{
-            label: 'Monthly Bonus (BDT)',
-            data: mBonuses,
-            backgroundColor: 'rgba(245, 158, 11, 0.88)',
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+      // Always ensure 13 Dec 2026 - 19 Dec 2026 is labeled Dec Week 2
+      state.weeks.forEach(w => {
+        if (w.startDate === '2026-12-13' && w.endDate === '2026-12-19') {
+          w.label = 'Dec Week 2';
         }
       });
     }
@@ -2189,7 +1153,846 @@
       closeModal('edit-week-modal');
       persistState(true);
       renderAll();
-      showToast('সপ্তাহটি মুছে ফেলা হয়েছে', 'success');
+      showToast('সপ্তাহ মুছে ফেলা হয়েছে', 'success');
+    }
+
+    // ==================== CLOUD & STATE HELPERS ====================
+    function loadCloudConfig() {
+      supabaseUrl = (localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
+      supabaseAnonKey = (localStorage.getItem(SB_KEY_STORAGE) || DEFAULT_SUPABASE_KEY).trim();
+      supabaseTable = (localStorage.getItem(SB_TABLE_KEY) || 'sales_tracker_state').trim();
+      supabaseRowId = (localStorage.getItem(SB_ROW_ID_KEY) || 'golden_tech_it_main').trim();
+    }
+
+    function getSupabaseHeaders() {
+      const headers = {
+        'Content-Type': 'application/json',
+        'apikey': supabaseAnonKey
+      };
+      if (supabaseAnonKey && !supabaseAnonKey.startsWith('sb_publishable_')) {
+        headers['Authorization'] = `Bearer ${supabaseAnonKey}`;
+      }
+      return headers;
+    }
+
+    function updateCloudStatusPill(status, text) {
+      const pill = document.getElementById('cloud-status-pill');
+      const txt = document.getElementById('cloud-status-text');
+      if (!pill || !txt) return;
+      txt.textContent = text;
+      pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ' + (
+        status === 'error'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+          : status === 'syncing'
+            ? 'bg-sky-500/20 text-sky-300 border-sky-500/30'
+            : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+      );
+    }
+
+    function createDefaultState() {
+      const employees = DEFAULT_EMPLOYEES.map(e => ({ ...e }));
+      const weeks = buildDefaultMonthWeeks(2026, 11, employees);
+      const todayISO = getTodayISO();
+
+      // Seed exact Google Sheet data for Dec Week 2 (13 Dec 2026 - 19 Dec 2026)
+      const curWeek = weeks.find(w => w.startDate === '2026-12-13' && w.endDate === '2026-12-19')
+        || weeks.find(w => isInDateRange(todayISO, w.startDate, w.endDate))
+        || weeks[0];
+      if (curWeek) {
+        curWeek.label = 'Dec Week 2';
+        curWeek.startDate = '2026-12-13';
+        curWeek.endDate = '2026-12-19';
+        const seeds = [
+          { leads: 99, actualTu: 3.0, actualOthers: 3.0 },  // Ruisaw Marma (112)
+          { leads: 100, actualTu: 3.0, actualOthers: 1.0 }, // Kranu Ching Marma (113)
+          { leads: 92, actualTu: 4.0, actualOthers: 7.0 },  // Angkrui Marma (115)
+          { leads: 99, actualTu: 4.0, actualOthers: 9.0 },  // Usamong Marma (116)
+          { leads: 44, actualTu: 1.0, actualOthers: 3.0 },  // Nyari Muge (117)
+          { leads: 44, actualTu: 0.0, actualOthers: 4.0 }   // Paimra Marma popy (118)
+        ];
+        employees.forEach((emp, i) => {
+          if (seeds[i]) curWeek.entries[emp.id] = { ...seeds[i] };
+        });
+      }
+
+      return {
+        rules: { ...DEFAULT_RULES },
+        employees,
+        weeks,
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.weeks) && parsed.weeks.length > 0) {
+            state = parsed;
+            if (!state.rules) state.rules = { ...DEFAULT_RULES };
+            ensureMonthExists(2026, 11);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Local state load failed:', err);
+      }
+      state = createDefaultState();
+    }
+
+    function persistState(pushCloud = false) {
+      if (!state) return;
+      state.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Local storage save failed:', err);
+      }
+      if (pushCloud && !isViewOnly) {
+        pushStateToCloud();
+      }
+    }
+
+    function getOngoingWeek() {
+      if (!state || !Array.isArray(state.weeks) || state.weeks.length === 0) return null;
+      const todayISO = getTodayISO();
+      return state.weeks.find(w => w.startDate === '2026-12-13' && w.endDate === '2026-12-19')
+        || state.weeks.find(w => isInDateRange(todayISO, w.startDate, w.endDate))
+        || state.weeks[0];
+    }
+
+    async function pushStateToCloud() {
+      if (!supabaseUrl || !supabaseAnonKey || isCloudSyncing) return;
+      isCloudSyncing = true;
+      updateCloudStatusPill('syncing', 'Saving...');
+      try {
+        const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?on_conflict=id`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            ...getSupabaseHeaders(),
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            id: supabaseRowId,
+            payload: state,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        updateCloudStatusPill('ok', 'Supabase Live');
+      } catch (err) {
+        console.error('Supabase save error:', err);
+        updateCloudStatusPill('error', 'Sync Error');
+        showToast(`Supabase save error: ${err.message}`, 'error');
+      } finally {
+        isCloudSyncing = false;
+      }
+    }
+
+    async function pullStateFromCloud(showFeedback = false) {
+      if (!supabaseUrl || !supabaseAnonKey) return;
+      if (showFeedback) updateCloudStatusPill('syncing', 'Syncing...');
+      try {
+        const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?id=eq.${encodeURIComponent(supabaseRowId)}&select=payload,updated_at`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: getSupabaseHeaders()
+        });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+          const cloudState = rows[0].payload;
+          if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks)) {
+            state = cloudState;
+            ensureMonthExists(calYear, calMonth);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+          }
+        }
+        updateCloudStatusPill('ok', 'Supabase Live');
+        if (showFeedback) showToast('ক্লাউড ডাটা সিংক হয়েছে', 'success');
+      } catch (err) {
+        console.error('Supabase pull error:', err);
+        updateCloudStatusPill('error', 'Offline');
+        if (showFeedback) showToast(`Sync failed: ${err.message}`, 'error');
+      }
+    }
+
+    function manualSyncCloud(showFeedback = true) {
+      pullStateFromCloud(showFeedback);
+    }
+
+    // ==================== UTILITIES & BONUS CALCULATIONS ====================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-rose-900 text-rose-100 border-rose-700'
+        : type === 'success'
+          ? 'bg-emerald-900 text-emerald-100 border-emerald-700'
+          : 'bg-slate-900 text-white border-slate-700';
+      toast.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-medium pointer-events-auto transition-all ${tone}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function calculateEmployeeRow(entry, rules) {
+      const leads = Math.max(0, Number(entry?.leads) || 0);
+      const actualTu = Math.max(0, Number(entry?.actualTu) || 0);
+      const actualOthers = Math.max(0, Number(entry?.actualOthers) || 0);
+
+      const targetTu = leads * (rules.tuPercent / 100);
+      const targetOthers = leads * (rules.othersPercent / 100);
+      const totalTarget = targetTu + targetOthers;
+      const totalActual = actualTu + actualOthers;
+
+      const tuDeficit = Math.max(0, targetTu - actualTu);
+      const othersNeededForTu = tuDeficit * rules.substitutionRatio;
+      const effectiveOthersTarget = targetOthers + othersNeededForTu;
+      const othersShortfall = Math.max(0, effectiveOthersTarget - actualOthers);
+
+      const achieved = (leads > 0 || totalTarget === 0) && tuDeficit === 0 ? actualOthers >= targetOthers : actualOthers >= effectiveOthersTarget;
+      const qualified = leads > 0 ? (actualTu >= targetTu && actualOthers >= targetOthers) || (tuDeficit > 0 && actualOthers >= effectiveOthersTarget) : false;
+
+      const extraTu = Math.max(0, actualTu - targetTu);
+      const extraOthersRaw = Math.max(0, actualOthers - effectiveOthersTarget);
+      const extraOthers = qualified ? extraOthersRaw : 0;
+
+      const baseBonus = qualified ? rules.baseBonus : 0;
+      const extraBonus = qualified
+        ? (extraTu * rules.extraTuRate) + (extraOthers * rules.extraOthersRate)
+        : 0;
+      const totalBonus = baseBonus + extraBonus;
+
+      const achievementPct = totalTarget > 0 ? (totalActual / totalTarget) * 100 : (totalActual > 0 ? 100 : 0);
+
+      return {
+        leads,
+        targetTu,
+        targetOthers,
+        totalTarget,
+        actualTu,
+        actualOthers,
+        totalActual,
+        tuDeficit,
+        othersShortfall,
+        achieved: qualified || achieved,
+        qualified,
+        extraTu,
+        extraOthers,
+        baseBonus,
+        extraBonus,
+        totalBonus,
+        achievementPct
+      };
+    }
+
+    function computeWeekSummary(week) {
+      const rules = state.rules || DEFAULT_RULES;
+      const rows = (state.employees || []).map(emp => {
+        const entry = (week && week.entries && week.entries[emp.id]) || { leads: 0, actualTu: 0, actualOthers: 0 };
+        const calc = calculateEmployeeRow(entry, rules);
+        return { emp, ...calc };
+      });
+
+      const totLeads = rows.reduce((s, r) => s + r.leads, 0);
+      const totTargetTu = rows.reduce((s, r) => s + r.targetTu, 0);
+      const totTargetOthers = rows.reduce((s, r) => s + r.targetOthers, 0);
+      const totTargetAll = rows.reduce((s, r) => s + r.totalTarget, 0);
+      const totActualTu = rows.reduce((s, r) => s + r.actualTu, 0);
+      const totActualOthers = rows.reduce((s, r) => s + r.actualOthers, 0);
+      const totActualAll = rows.reduce((s, r) => s + r.totalActual, 0);
+      const totExtraTu = rows.reduce((s, r) => s + r.extraTu, 0);
+      const totExtraOthers = rows.reduce((s, r) => s + r.extraOthers, 0);
+      const totBaseBonus = rows.reduce((s, r) => s + r.baseBonus, 0);
+      const totExtraBonus = rows.reduce((s, r) => s + r.extraBonus, 0);
+      const totAllBonus = rows.reduce((s, r) => s + r.totalBonus, 0);
+      const achievedCount = rows.filter(r => r.qualified).length;
+
+      return {
+        rows,
+        empCount: rows.length,
+        totLeads,
+        totTargetTu,
+        totTargetOthers,
+        totTargetAll,
+        totActualTu,
+        totActualOthers,
+        totActualAll,
+        totExtraTu,
+        totExtraOthers,
+        totBaseBonus,
+        totExtraBonus,
+        totAllBonus,
+        achievedCount
+      };
+    }
+
+    // ==================== ROLE, LANGUAGE & NAVIGATION ====================
+    function toggleLanguage() {
+      lang = lang === 'bn' ? 'en' : 'bn';
+      renderAll();
+    }
+
+    function toggleRoleMode() {
+      isViewOnly = !isViewOnly;
+      renderAll();
+      showToast(isViewOnly ? 'View Only Mode চালু হয়েছে' : 'Admin Mode চালু হয়েছে', 'info');
+    }
+
+    function toggleCalendarPanel() {
+      calendarExpanded = !calendarExpanded;
+      const body = document.getElementById('calendar-panel-body');
+      const chev = document.getElementById('calendar-chevron');
+      if (body) body.classList.toggle('hidden', !calendarExpanded);
+      if (chev) chev.className = `fa-solid ${calendarExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px]`;
+    }
+
+    function stepCalendarMonth(delta) {
+      const d = new Date(calYear, calMonth + delta, 1);
+      calYear = d.getFullYear();
+      calMonth = d.getMonth();
+      ensureMonthExists(calYear, calMonth);
+      const weeks = state.weeks.filter(w => w.year === calYear && w.month === calMonth);
+      if (weeks.length && !String(activeTabId || '').startsWith('monthly_')) {
+        activeTabId = weeks[0].id;
+      }
+      renderAll();
+    }
+
+    function onCalendarFilterChange() {
+      calYear = parseInt(document.getElementById('cal-year-select').value, 10) || 2026;
+      calMonth = parseInt(document.getElementById('cal-month-select').value, 10) || 0;
+      ensureMonthExists(calYear, calMonth);
+      const weeks = state.weeks.filter(w => w.year === calYear && w.month === calMonth);
+      if (weeks.length && !String(activeTabId || '').startsWith('monthly_')) {
+        activeTabId = weeks[0].id;
+      }
+      renderAll();
+    }
+
+    function jumpToCurrentDatePeriod() {
+      const ongoing = getOngoingWeek();
+      if (ongoing) {
+        calYear = ongoing.year;
+        calMonth = ongoing.month;
+        activeTabId = ongoing.id;
+        renderAll();
+      }
+    }
+
+    function selectTab(tabId) {
+      activeTabId = tabId;
+      renderAll();
+    }
+
+    function renderRoleUI() {
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', isViewOnly);
+      });
+      const banner = document.getElementById('view-only-banner');
+      if (banner) banner.classList.toggle('hidden', !isViewOnly);
+
+      const roleBtn = document.getElementById('role-toggle-btn');
+      const roleLabel = document.getElementById('role-label');
+      const roleIcon = document.getElementById('role-icon');
+      if (roleBtn && roleLabel && roleIcon) {
+        if (isViewOnly) {
+          roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-amber-500/20 text-amber-300 border-amber-500/40';
+          roleIcon.className = 'fa-solid fa-eye';
+          roleLabel.textContent = 'View Only';
+        } else {
+          roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+          roleIcon.className = 'fa-solid fa-shield-halved';
+          roleLabel.textContent = 'Admin Mode';
+        }
+      }
+    }
+
+    function renderLanguageUI() {
+      const isEn = lang === 'en';
+      const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setText('lang-label', isEn ? 'বাংলা' : 'English');
+      setText('portal-badge', isEn ? 'Sales & Bonus Portal' : 'সেলস ও বোনাস পোর্টাল');
+      setText('header-subtitle', isEn ? 'Weekly Sales Target & Bonus Management' : 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট');
+      setText('sync-btn-label', isEn ? 'Sync' : 'সিংক');
+      setText('cloud-btn-label', isEn ? 'Cloud Sync' : 'ক্লাউড সিংক');
+      setText('access-links-label', isEn ? 'Access Links' : 'অ্যাক্সেস লিংক');
+      setText('rules-btn-label', isEn ? 'Rules & Bonus' : 'রুলস ও বোনাস');
+      setText('employees-btn-label', isEn ? 'Employees' : 'কর্মীগণ');
+      setText('export-csv-label', isEn ? 'Export CSV' : 'CSV এক্সপোর্ট');
+      setText('cal-selector-label', isEn ? 'Calendar Selector' : 'ক্যালেন্ডার সিলেক্টর');
+      setText('new-week-label', isEn ? 'New Week' : 'নতুন সপ্তাহ');
+      setText('weekly-table-title', isEn ? 'Employee Performance & Bonus Sheet' : 'কর্মীদের পারফরম্যান্স ও বোনাস শিট');
+      setText('weekly-chart-title', isEn ? 'Target vs Actual Sales by Employee' : 'কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস');
+      setText('rules-card-title', isEn ? 'Bonus & Substitution Rules' : 'বোনাস ও সমন্বয় নিয়মাবলি');
+    }
+
+    function renderWeekTabs() {
+      ensureMonthExists(calYear, calMonth);
+      const monthWeeks = state.weeks
+        .filter(w => w.year === calYear && w.month === calMonth)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      const tabsEl = document.getElementById('week-tabs');
+      if (!tabsEl) return;
+
+      const monthlyId = `monthly_${calYear}_${String(calMonth + 1).padStart(2, '0')}`;
+      let html = monthWeeks.map(w => {
+        const active = activeTabId === w.id;
+        return `<button onclick="selectTab('${w.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+          active
+            ? 'bg-amber-500 text-slate-950 shadow-xs'
+            : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+        }">${escapeHtml(w.label)}</button>`;
+      }).join('');
+
+      const mActive = activeTabId === monthlyId;
+      html += `<button onclick="selectTab('${monthlyId}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+        mActive
+          ? 'bg-sky-500 text-slate-950 shadow-xs'
+          : 'bg-slate-800/80 text-sky-300 hover:bg-slate-700'
+      }"><i class="fa-solid fa-layer-group mr-1"></i>${MONTH_SHORT[calMonth]} Summary</button>`;
+
+      tabsEl.innerHTML = html;
+    }
+
+    function renderCalendarPanel() {
+      const yearSel = document.getElementById('cal-year-select');
+      const monthSel = document.getElementById('cal-month-select');
+      if (yearSel) yearSel.value = String(calYear);
+      if (monthSel) monthSel.value = String(calMonth);
+
+      ensureMonthExists(calYear, calMonth);
+      const monthWeeks = state.weeks
+        .filter(w => w.year === calYear && w.month === calMonth)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      const pillsEl = document.getElementById('cal-week-pills');
+      if (pillsEl) {
+        const monthlyId = `monthly_${calYear}_${String(calMonth + 1).padStart(2, '0')}`;
+        let html = monthWeeks.map(w => {
+          const isAct = activeTabId === w.id;
+          return `<button onclick="selectTab('${w.id}')" class="px-3 py-2 rounded-xl border text-left text-xs transition cursor-pointer ${
+            isAct
+              ? 'bg-amber-50 border-amber-400 text-amber-950 font-bold shadow-xs'
+              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium'
+          }">
+            <div>${escapeHtml(w.label)}</div>
+            <div class="text-[10px] text-slate-400 tabular-nums">${formatShortDate(w.startDate)} - ${formatShortDate(w.endDate)}</div>
+          </button>`;
+        }).join('');
+
+        html += `<button onclick="selectTab('${monthlyId}')" class="px-3 py-2 rounded-xl border text-left text-xs transition cursor-pointer ${
+          activeTabId === monthlyId
+            ? 'bg-sky-50 border-sky-400 text-sky-950 font-bold shadow-xs'
+            : 'bg-white border-slate-200 text-sky-700 hover:bg-sky-50/60 font-medium'
+        }">
+          <div>${MONTH_SHORT[calMonth]} Summary</div>
+          <div class="text-[10px] text-slate-400">${monthWeeks.length} weeks</div>
+        </button>`;
+        pillsEl.innerHTML = html;
+      }
+
+      const headingEl = document.getElementById('mini-cal-heading');
+      if (headingEl) headingEl.textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+
+      const gridEl = document.getElementById('mini-cal-grid');
+      if (gridEl) {
+        const firstDay = new Date(calYear, calMonth, 1);
+        const startPad = firstDay.getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const activeWeek = state.weeks.find(w => w.id === activeTabId);
+
+        let cells = '';
+        for (let i = 0; i < startPad; i++) {
+          cells += `<div class="h-8"></div>`;
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const matchedWeek = monthWeeks.find(w => isInDateRange(iso, w.startDate, w.endDate));
+          const isActive = activeWeek && isInDateRange(iso, activeWeek.startDate, activeWeek.endDate);
+          const hasData = matchedWeek && Object.values(matchedWeek.entries || {}).some(e => (e.leads || 0) > 0 || (e.actualTu || 0) > 0 || (e.actualOthers || 0) > 0);
+
+          let cls = 'bg-white text-slate-700 border-slate-200/80 hover:bg-slate-100';
+          if (isActive) cls = 'bg-amber-400 text-slate-950 border-amber-500 font-extrabold';
+          else if (hasData) cls = 'bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold';
+
+          const targetId = matchedWeek ? matchedWeek.id : (monthWeeks[0] ? monthWeeks[0].id : '');
+          cells += `<button onclick="${targetId ? `selectTab('${targetId}')` : ''}" class="h-8 rounded-lg border text-center transition cursor-pointer ${cls}">${day}</button>`;
+        }
+        gridEl.innerHTML = cells;
+      }
+
+      const statusBox = document.getElementById('cal-selected-status-box');
+      if (statusBox) {
+        const curWeek = state.weeks.find(w => w.id === activeTabId);
+        statusBox.innerHTML = curWeek
+          ? `<div class="text-xs"><span class="font-bold text-slate-800">${escapeHtml(curWeek.label)}</span> <span class="text-slate-500">(${formatShortDate(curWeek.startDate)} - ${formatShortDate(curWeek.endDate)})</span></div>
+             <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">Active Week</span>`
+          : `<div class="text-xs font-bold text-sky-900">${MONTH_NAMES[calMonth]} ${calYear} Monthly Summary</div>
+             <span class="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">${monthWeeks.length} Weeks</span>`;
+      }
+    }
+
+    function renderRulesCard() {
+      const r = state.rules || DEFAULT_RULES;
+      const list = document.getElementById('rules-summary-list');
+      if (list) {
+        list.innerHTML = `
+          <li class="flex items-center justify-between"><span>Target TU Ratio</span><span class="font-bold text-slate-900">${r.tuPercent}%</span></li>
+          <li class="flex items-center justify-between"><span>Target Others Ratio</span><span class="font-bold text-slate-900">${r.othersPercent}%</span></li>
+          <li class="flex items-center justify-between"><span>Base Bonus</span><span class="font-bold text-emerald-700">${r.baseBonus} BDT</span></li>
+          <li class="flex items-center justify-between"><span>Extra TU Rate</span><span class="font-bold text-amber-700">${r.extraTuRate} BDT</span></li>
+          <li class="flex items-center justify-between"><span>Extra Others Rate</span><span class="font-bold text-amber-700">${r.extraOthersRate} BDT</span></li>
+          <li class="flex items-center justify-between"><span>TU Deficit Substitution</span><span class="font-bold text-sky-700">${r.substitutionRatio}x Others</span></li>
+        `;
+      }
+      const cap = document.getElementById('active-rule-caption');
+      if (cap) {
+        cap.textContent = `TU ${r.tuPercent}% + Others ${r.othersPercent}% | Base ${r.baseBonus} BDT | Extra TU ${r.extraTuRate} BDT | Extra Others ${r.extraOthersRate} BDT | Deficit Ratio ${r.substitutionRatio}x`;
+      }
+    }
+
+    function renderLeaderboard(summary) {
+      const podiumEl = document.getElementById('leaderboard-podium');
+      const listEl = document.getElementById('leaderboard-list');
+      if (!podiumEl || !listEl) return;
+
+      const ranked = [...summary.rows].sort((a, b) => {
+        if (b.achievementPct !== a.achievementPct) return b.achievementPct - a.achievementPct;
+        if (b.totalBonus !== a.totalBonus) return b.totalBonus - a.totalBonus;
+        return b.totalActual - a.totalActual;
+      });
+
+      const order = [1, 0, 2]; // #2 left, #1 center, #3 right
+      podiumEl.innerHTML = order.map(idx => {
+        const item = ranked[idx];
+        if (!item) return `<div></div>`;
+        const rank = idx + 1;
+        const heightCls = rank === 1 ? 'h-36 bg-gradient-to-t from-amber-600/30 to-amber-400/20 border-amber-400/60' : rank === 2 ? 'h-28 bg-slate-800/80 border-slate-600' : 'h-24 bg-slate-800/60 border-amber-700/50';
+        const iconCls = rank === 1 ? 'fa-crown text-amber-400 text-2xl' : 'fa-trophy text-slate-300 text-lg';
+        return `<div class="flex flex-col items-center">
+          <i class="fa-solid ${iconCls} mb-2"></i>
+          <div class="text-xs sm:text-sm font-bold text-white truncate max-w-full">${escapeHtml(item.emp.name)}</div>
+          <div class="text-[11px] text-amber-300 font-semibold tabular-nums mb-2">${item.achievementPct.toFixed(1)}%</div>
+          <div class="w-full ${heightCls} rounded-t-2xl border flex flex-col items-center justify-center">
+            <span class="text-lg sm:text-2xl font-extrabold text-white">#${rank}</span>
+            <span class="text-[11px] text-slate-300 tabular-nums">${item.totalBonus.toLocaleString()} BDT</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      listEl.innerHTML = ranked.map((item, i) => `
+        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs sm:text-sm">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 text-amber-300 font-bold flex items-center justify-center shrink-0">#${i + 1}</span>
+            <div class="truncate">
+              <span class="font-bold text-white">${escapeHtml(item.emp.name)}</span>
+              <span class="text-slate-400 text-xs ml-1">(${escapeHtml(item.emp.code || '')})</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 shrink-0 tabular-nums">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${item.qualified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${item.achievementPct.toFixed(1)}%</span>
+            <span class="text-slate-300 hidden sm:inline">Actual ${item.totalActual.toFixed(1)}</span>
+            <span class="font-bold text-amber-300">${item.totalBonus.toLocaleString()} BDT</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSalesChart(summary) {
+      const canvas = document.getElementById('salesChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (salesChartObj) salesChartObj.destroy();
+
+      const labels = summary.rows.map(r => r.emp.name.split(' ')[0]);
+      salesChartObj = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Target Total',
+              data: summary.rows.map(r => Number(r.totalTarget.toFixed(1))),
+              backgroundColor: 'rgba(15, 23, 42, 0.85)',
+              borderRadius: 6
+            },
+            {
+              label: 'Actual TU',
+              data: summary.rows.map(r => Number(r.actualTu.toFixed(1))),
+              backgroundColor: 'rgba(14, 165, 233, 0.85)',
+              borderRadius: 6
+            },
+            {
+              label: 'Actual Others',
+              data: summary.rows.map(r => Number(r.actualOthers.toFixed(1))),
+              backgroundColor: 'rgba(245, 158, 11, 0.85)',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderWeeklyView() {
+      const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
+      if (!week) return;
+      activeTabId = week.id;
+
+      document.getElementById('active-period-title').textContent = week.label;
+      document.getElementById('active-period-dates').innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${formatShortDate(week.startDate)} - ${formatShortDate(week.endDate)}</span>`;
+
+      const summary = computeWeekSummary(week);
+      updateKpiCards(summary);
+
+      const tbody = document.getElementById('sales-table-body');
+      const disabledAttr = isViewOnly ? 'disabled' : '';
+      const inputCls = isViewOnly
+        ? 'w-20 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs font-semibold text-slate-600'
+        : 'w-20 px-2 py-1 rounded-lg border border-slate-300 bg-white text-center text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-amber-400';
+
+      tbody.innerHTML = summary.rows.map(r => {
+        const badge = r.qualified
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Achieved</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Not Achieved</span>`;
+        return `<tr class="hover:bg-slate-50/80">
+          <td class="py-3 px-4 sticky left-0 bg-white font-semibold text-slate-900">${escapeHtml(r.emp.name)} <span class="text-slate-400 text-xs">(${escapeHtml(r.emp.code || '')})</span></td>
+          <td class="py-3 px-3 text-center bg-indigo-50/30"><input type="number" min="0" step="1" value="${r.leads}" ${disabledAttr} onchange="updateWeekCell('${r.emp.id}','leads',this.value)" class="${inputCls}" /></td>
+          <td class="py-3 px-3 text-right text-slate-600">${r.targetTu.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right text-slate-600">${r.targetOthers.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right font-semibold text-slate-800">${r.totalTarget.toFixed(1)}</td>
+          <td class="py-3 px-3 text-center bg-sky-50/40"><input type="number" min="0" step="0.5" value="${r.actualTu}" ${disabledAttr} onchange="updateWeekCell('${r.emp.id}','actualTu',this.value)" class="${inputCls}" /></td>
+          <td class="py-3 px-3 text-center bg-sky-50/40"><input type="number" min="0" step="0.5" value="${r.actualOthers}" ${disabledAttr} onchange="updateWeekCell('${r.emp.id}','actualOthers',this.value)" class="${inputCls}" /></td>
+          <td class="py-3 px-3 text-right font-bold text-slate-900">${r.totalActual.toFixed(1)}</td>
+          <td class="py-3 px-3 text-center">${badge}</td>
+          <td class="py-3 px-3 text-right text-sky-700">${r.extraTu.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right text-amber-700">${r.extraOthers.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right">${r.baseBonus.toLocaleString()}</td>
+          <td class="py-3 px-3 text-right">${r.extraBonus.toLocaleString()}</td>
+          <td class="py-3 px-4 text-right font-extrabold text-amber-900 bg-amber-50/50">${r.totalBonus.toLocaleString()}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('sales-table-foot').innerHTML = `<tr>
+        <td class="py-3 px-4 sticky left-0 bg-slate-900">Total / Summary</td>
+        <td class="py-3 px-3 text-center">${summary.totLeads}</td>
+        <td class="py-3 px-3 text-right">${summary.totTargetTu.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${summary.totTargetOthers.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${summary.totTargetAll.toFixed(1)}</td>
+        <td class="py-3 px-3 text-center">${summary.totActualTu.toFixed(1)}</td>
+        <td class="py-3 px-3 text-center">${summary.totActualOthers.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${summary.totActualAll.toFixed(1)}</td>
+        <td class="py-3 px-3 text-center">${summary.achievedCount} / ${summary.empCount}</td>
+        <td class="py-3 px-3 text-right">${summary.totExtraTu.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${summary.totExtraOthers.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${summary.totBaseBonus.toLocaleString()}</td>
+        <td class="py-3 px-3 text-right">${summary.totExtraBonus.toLocaleString()}</td>
+        <td class="py-3 px-4 text-right text-amber-300">${summary.totAllBonus.toLocaleString()}</td>
+      </tr>`;
+
+      renderSalesChart(summary);
+      renderLeaderboard(summary);
+    }
+
+    function renderMonthlyView() {
+      ensureMonthExists(calYear, calMonth);
+      const monthWeeks = state.weeks
+        .filter(w => w.year === calYear && w.month === calMonth)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      document.getElementById('active-period-title').textContent = `${MONTH_NAMES[calMonth]} ${calYear} Summary`;
+      document.getElementById('active-period-dates').innerHTML = `<i class="fa-regular fa-calendar text-slate-400"></i><span>${monthWeeks.length} Weeks</span>`;
+
+      const agentMap = {};
+      state.employees.forEach(emp => {
+        agentMap[emp.id] = {
+          emp, leads: 0, targetTu: 0, targetOthers: 0, totalTarget: 0,
+          actualTu: 0, actualOthers: 0, totalActual: 0, weeksAchieved: 0,
+          baseBonus: 0, extraBonus: 0, totalBonus: 0
+        };
+      });
+
+      let mLeads = 0, mTarget = 0, mActual = 0, mTu = 0, mOthers = 0, mBase = 0, mExtra = 0, mTotalBonus = 0, mAchievedSlots = 0, mTotalSlots = 0;
+
+      const weeksBody = document.getElementById('monthly-weeks-body');
+      weeksBody.innerHTML = monthWeeks.map(w => {
+        const s = computeWeekSummary(w);
+        mLeads += s.totLeads;
+        mTarget += s.totTargetAll;
+        mActual += s.totActualAll;
+        mTu += s.totActualTu;
+        mOthers += s.totActualOthers;
+        mBase += s.totBaseBonus;
+        mExtra += s.totExtraBonus;
+        mTotalBonus += s.totAllBonus;
+        mAchievedSlots += s.achievedCount;
+        mTotalSlots += s.empCount;
+
+        s.rows.forEach(r => {
+          const agg = agentMap[r.emp.id];
+          if (!agg) return;
+          agg.leads += r.leads;
+          agg.targetTu += r.targetTu;
+          agg.targetOthers += r.targetOthers;
+          agg.totalTarget += r.totalTarget;
+          agg.actualTu += r.actualTu;
+          agg.actualOthers += r.actualOthers;
+          agg.totalActual += r.totalActual;
+          if (r.qualified) agg.weeksAchieved += 1;
+          agg.baseBonus += r.baseBonus;
+          agg.extraBonus += r.extraBonus;
+          agg.totalBonus += r.totalBonus;
+        });
+
+        return `<tr>
+          <td class="py-3 px-4 font-semibold">${escapeHtml(w.label)}</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${formatShortDate(w.startDate)} - ${formatShortDate(w.endDate)}</td>
+          <td class="py-3 px-3 text-right">${s.totLeads}</td>
+          <td class="py-3 px-3 text-right">${s.totTargetAll.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right">${s.totActualAll.toFixed(1)}</td>
+          <td class="py-3 px-3 text-center">${s.achievedCount}/${s.empCount}</td>
+          <td class="py-3 px-4 text-right font-bold text-amber-700">${s.totAllBonus.toLocaleString()}</td>
+        </tr>`;
+      }).join('');
+
+      const aggList = Object.values(agentMap);
+      document.getElementById('monthly-agent-body').innerHTML = aggList.map(a => `<tr>
+        <td class="py-3 px-4 sticky left-0 bg-white font-semibold">${escapeHtml(a.emp.name)}</td>
+        <td class="py-3 px-3 text-right">${a.leads}</td>
+        <td class="py-3 px-3 text-right">${a.targetTu.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${a.targetOthers.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${a.totalTarget.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right bg-sky-50/30">${a.actualTu.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right bg-sky-50/30">${a.actualOthers.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right font-bold">${a.totalActual.toFixed(1)}</td>
+        <td class="py-3 px-3 text-center">${a.weeksAchieved} / ${monthWeeks.length}</td>
+        <td class="py-3 px-3 text-right">${a.baseBonus.toLocaleString()}</td>
+        <td class="py-3 px-3 text-right">${a.extraBonus.toLocaleString()}</td>
+        <td class="py-3 px-4 text-right font-extrabold text-amber-900 bg-amber-50/50">${a.totalBonus.toLocaleString()}</td>
+      </tr>`).join('');
+
+      document.getElementById('monthly-agent-foot').innerHTML = `<tr>
+        <td class="py-3 px-4 sticky left-0 bg-slate-900">Monthly Total</td>
+        <td class="py-3 px-3 text-right">${mLeads}</td>
+        <td class="py-3 px-3 text-right">-</td>
+        <td class="py-3 px-3 text-right">-</td>
+        <td class="py-3 px-3 text-right">${mTarget.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${mTu.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${mOthers.toFixed(1)}</td>
+        <td class="py-3 px-3 text-right">${mActual.toFixed(1)}</td>
+        <td class="py-3 px-3 text-center">${mAchievedSlots}/${mTotalSlots}</td>
+        <td class="py-3 px-3 text-right">${mBase.toLocaleString()}</td>
+        <td class="py-3 px-3 text-right">${mExtra.toLocaleString()}</td>
+        <td class="py-3 px-4 text-right text-amber-300">${mTotalBonus.toLocaleString()}</td>
+      </tr>`;
+
+      updateKpiCards({
+        totLeads: mLeads,
+        empCount: state.employees.length,
+        totActualAll: mActual,
+        totTargetAll: mTarget,
+        totActualTu: mTu,
+        totTargetTu: aggList.reduce((s, a) => s + a.targetTu, 0),
+        totActualOthers: mOthers,
+        totTargetOthers: aggList.reduce((s, a) => s + a.targetOthers, 0),
+        achievedCount: mAchievedSlots,
+        totAllBonus: mTotalBonus,
+        totBaseBonus: mBase,
+        totExtraBonus: mExtra
+      });
+
+      const canvas = document.getElementById('monthlyBonusChart');
+      if (canvas && typeof Chart !== 'undefined') {
+        if (monthlyChartObj) monthlyChartObj.destroy();
+        monthlyChartObj = new Chart(canvas, {
+          type: 'bar',
+          data: {
+            labels: aggList.map(a => a.emp.name.split(' ')[0]),
+            datasets: [{
+              label: 'Total Bonus (BDT)',
+              data: aggList.map(a => a.totalBonus),
+              backgroundColor: 'rgba(217, 119, 6, 0.85)',
+              borderRadius: 6
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    function renderAll() {
+      if (!state) return;
+      renderRoleUI();
+      renderLanguageUI();
+      renderWeekTabs();
+      renderCalendarPanel();
+      renderRulesCard();
+
+      const isMonthly = String(activeTabId || '').startsWith('monthly_');
+      document.getElementById('weekly-view').classList.toggle('hidden', isMonthly);
+      document.getElementById('monthly-view').classList.toggle('hidden', !isMonthly);
+
+      if (isMonthly) {
+        renderMonthlyView();
+      } else {
+        renderWeeklyView();
+      }
+    }
+
+    // ==================== EXPORT, SHARE, CLOUD MODAL & RESET ====================
+    function exportCurrentCSV() {
+      const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
+      if (!week) return;
+      const summary = computeWeekSummary(week);
+      const lines = [
+        ['Employee', 'Code', 'Leads', 'Target TU', 'Target Others', 'Actual TU', 'Actual Others', 'Achieved', 'Base Bonus', 'Extra Bonus', 'Total Bonus'].join(',')
+      ];
+      summary.rows.forEach(r => {
+        lines.push([
+          `"${r.emp.name}"`, `"${r.emp.code || ''}"`, r.leads, r.targetTu.toFixed(1), r.targetOthers.toFixed(1),
+          r.actualTu.toFixed(1), r.actualOthers.toFixed(1), r.qualified ? 'Yes' : 'No',
+          r.baseBonus, r.extraBonus, r.totalBonus
+        ].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${week.label.replace(/\s+/g, '_')}_bonus.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function openShareModal() {
@@ -2199,6 +2002,13 @@
       openModal('share-modal');
     }
 
+    function copyField(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      navigator.clipboard?.writeText(el.value);
+      showToast('লিংক কপি হয়েছে', 'success');
+    }
+
     function openCloudModal() {
       document.getElementById('cloud-sb-url').value = supabaseUrl;
       document.getElementById('cloud-sb-key').value = supabaseAnonKey;
@@ -2206,16 +2016,43 @@
     }
 
     function saveCloudSettings() {
-      const u = document.getElementById('cloud-sb-url').value.trim().replace(/\/+$/, '');
-      const k = document.getElementById('cloud-sb-key').value.trim();
-      if (u && k) {
-        supabaseUrl = u;
-        supabaseAnonKey = k;
-        localStorage.setItem(SB_URL_KEY, u);
-        localStorage.setItem(SB_KEY_STORAGE, k);
-      }
+      supabaseUrl = document.getElementById('cloud-sb-url').value.trim().replace(/\/+$/, '');
+      supabaseAnonKey = document.getElementById('cloud-sb-key').value.trim();
+      localStorage.setItem(SB_URL_KEY, supabaseUrl);
+      localStorage.setItem(SB_KEY_STORAGE, supabaseAnonKey);
       closeModal('cloud-modal');
-      pushStateToCloud();
+      pullStateFromCloud(true);
+    }
+
+    function downloadJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `golden_tech_backup_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function restoreJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.weeks)) {
+            state = parsed;
+            persistState(true);
+            renderAll();
+            closeModal('cloud-modal');
+            showToast('ব্যাকআপ রিস্টোর হয়েছে', 'success');
+          }
+        } catch {
+          showToast('Invalid JSON backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
     }
 
     function openResetModal() {
@@ -2235,130 +2072,6 @@
       persistState(true);
       renderAll();
       showToast('ডিফল্ট ডাটায় রিসেট হয়েছে', 'success');
-    }
-
-    // ==================== EXPORT & BACKUP ====================
-    function exportCurrentCSV() {
-      const isMonthly = activeTabId && activeTabId.startsWith('monthly_');
-      let filename = `GoldenTechIT_${MONTH_SHORT[calMonth]}_${calYear}.csv`;
-      const rows = [];
-
-      if (isMonthly) {
-        filename = `GoldenTechIT_${MONTH_SHORT[calMonth]}_${calYear}_Monthly_Summary.csv`;
-        rows.push(['Employee Name', 'ID', 'Total Leads', 'Target TU', 'Target Others', 'Actual TU', 'Actual Others', 'Total Bonus (BDT)'].join(','));
-        const monthWeeks = state.weeks.filter(w => w.year === calYear && w.month === calMonth);
-        state.employees.forEach(emp => {
-          let leads = 0, tTu = 0, tOth = 0, aTu = 0, aOth = 0, bonus = 0;
-          monthWeeks.forEach(w => {
-            const m = computeEntryMetrics(w.entries[emp.id] || {}, state.rules);
-            leads += m.leads;
-            tTu += m.targetTu;
-            tOth += m.targetOthers;
-            aTu += m.actualTu;
-            aOth += m.actualOthers;
-            bonus += m.totalBonus;
-          });
-          rows.push([`"${emp.name}"`, emp.code, leads, tTu.toFixed(1), tOth.toFixed(1), aTu.toFixed(1), aOth.toFixed(1), bonus].join(','));
-        });
-      } else {
-        const week = state.weeks.find(w => w.id === activeTabId);
-        if (!week) return;
-        filename = `GoldenTechIT_${week.label.replace(/\s+/g, '_')}.csv`;
-        rows.push(['Employee Name', 'ID', 'Leads', 'Target TU', 'Target Others', 'Actual TU', 'Actual Others', 'Status', 'Base Bonus', 'Extra Bonus', 'Total Bonus (BDT)'].join(','));
-        state.employees.forEach(emp => {
-          const m = computeEntryMetrics(week.entries[emp.id] || {}, state.rules);
-          rows.push([
-            `"${emp.name}"`,
-            emp.code,
-            m.leads,
-            m.targetTu.toFixed(1),
-            m.targetOthers.toFixed(1),
-            m.actualTu.toFixed(1),
-            m.actualOthers.toFixed(1),
-            m.achieved ? 'Achieved' : 'Not Achieved',
-            m.baseBonus,
-            m.extraBonus,
-            m.totalBonus
-          ].join(','));
-        });
-      }
-
-      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('CSV ডাউনলোড হয়েছে', 'success');
-    }
-
-    function downloadJsonBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `GoldenTechIT_Backup_${getTodayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function restoreJsonBackup(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.weeks)) {
-            state = parsed;
-            persistState(true);
-            renderAll();
-            closeModal('cloud-modal');
-            showToast('ব্যাকআপ রিস্টোর ও সিংক হয়েছে', 'success');
-          } else {
-            showToast('সঠিক JSON ব্যাকআপ ফাইল নয়', 'error');
-          }
-        } catch (_) {
-          showToast('ফাইল পড়তে সমস্যা হয়েছে', 'error');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    // ==================== HELPERS ====================
-    function copyField(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.select();
-      el.setSelectionRange(0, 99999);
-      document.execCommand('copy');
-      showToast('লিংক কপি হয়েছে!', 'success');
-    }
-
-    function showToast(msg, type = 'success') {
-      const box = document.getElementById('toast-container');
-      const item = document.createElement('div');
-      item.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold text-white flex items-center gap-2 transition-all ${
-        type === 'error' ? 'bg-rose-800' : 'bg-slate-900'
-      }`;
-      item.innerHTML = `
-        <i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation text-rose-300' : 'fa-circle-check text-emerald-400'}"></i>
-        <span>${escapeHtml(msg)}</span>
-      `;
-      box.appendChild(item);
-      setTimeout(() => {
-        item.style.opacity = '0';
-        setTimeout(() => item.remove(), 300);
-      }, 3000);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
     }
 
     // ==================== INITIALIZATION ====================
