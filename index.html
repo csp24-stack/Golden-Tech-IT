@@ -1310,12 +1310,25 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
           const cloudState = rows[0].payload;
-          if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks)) {
-            state = cloudState;
-            ensureMonthExists(calYear, calMonth);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            renderAll();
+          if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks) && cloudState.weeks.length > 0) {
+            const hasAnyWeekData = cloudState.weeks.some(w =>
+              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
+            );
+            const localHasData = state && Array.isArray(state.weeks) && state.weeks.some(w =>
+              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
+            );
+            if (hasAnyWeekData || !localHasData) {
+              state = cloudState;
+              ensureMonthExists(calYear, calMonth);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              renderAll();
+            } else if (!isViewOnly) {
+              pushStateToCloud();
+            }
           }
+        } else if (!isViewOnly && state) {
+          // Seed empty Supabase table once so View Only users also see data
+          await pushStateToCloud();
         }
         updateCloudStatusPill('ok', 'Supabase Live');
         if (showFeedback) showToast('ক্লাউড ডাটা সিংক হয়েছে', 'success');
