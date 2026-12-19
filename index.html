@@ -516,6 +516,13 @@
         </div>
       </div>
 
+      <!-- SEPARATE HIGHLIGHTED TARGET APPROVAL & BONUS DELIVERY PANEL -->
+      <section id="approval-delivery-panel" class="rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white border border-amber-500/40 shadow-xl overflow-hidden">
+        <div id="approval-footer-bar" class="p-5 sm:p-6">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </section>
+
       <!-- Visual Analytics & Rule Formula Guide -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Chart 1: Target vs Actual Sales -->
@@ -889,6 +896,8 @@
     let supabaseTable = 'sales_tracker_state';
     let supabaseRowId = 'golden_tech_it_main';
     let isCloudSyncing = false;
+    let hasPendingCloudPush = false;
+    let lastLocalEditTime = 0;
 
     const MONTH_NAMES = [
       'January', 'February', 'March', 'April', 'May', 'June',
@@ -1115,7 +1124,11 @@
         nextEntries[emp.id] = {
           leads: Number(cur.leads) || 0,
           actualTu: Number(cur.actualTu) || 0,
-          actualOthers: Number(cur.actualOthers) || 0
+          actualOthers: Number(cur.actualOthers) || 0,
+          approved: Boolean(cur.approved),
+          approvedAt: cur.approvedAt || '',
+          delivered: Boolean(cur.delivered),
+          deliveredAt: cur.deliveredAt || ''
         };
       });
       const targetEntry = nextEntries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
@@ -1128,6 +1141,93 @@
       persistState(true);
       renderCalendarPanel();
       renderWeeklyView();
+    }
+
+    function approveEmployeeBonus(empId) {
+      if (isViewOnly) return;
+      const week = state.weeks.find(w => w.id === activeTabId);
+      if (!week) return;
+      if (!week.entries) week.entries = {};
+      const cur = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
+      week.entries[empId] = {
+        ...cur,
+        approved: true,
+        approvedAt: new Date().toISOString()
+      };
+      persistState(true);
+      renderWeeklyView();
+      showToast('টার্গেট অনুমোদন করা হয়েছে', 'success');
+    }
+
+    function deliverEmployeeBonus(empId) {
+      if (isViewOnly) return;
+      const week = state.weeks.find(w => w.id === activeTabId);
+      if (!week) return;
+      if (!week.entries) week.entries = {};
+      const cur = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
+      week.entries[empId] = {
+        ...cur,
+        approved: true,
+        approvedAt: cur.approvedAt || new Date().toISOString(),
+        delivered: true,
+        deliveredAt: new Date().toISOString()
+      };
+      persistState(true);
+      renderWeeklyView();
+      showToast('বোনাস পরিশোধিত (Delivered) হিসেবে চিহ্নিত হয়েছে', 'success');
+    }
+
+    function bulkApproveAllAchieved() {
+      if (isViewOnly) return;
+      const week = state.weeks.find(w => w.id === activeTabId);
+      if (!week) return;
+      const summary = computeWeekSummary(week);
+      let count = 0;
+      summary.rows.forEach(r => {
+        if (r.qualified && !r.approved) {
+          week.entries[r.emp.id] = {
+            ...(week.entries[r.emp.id] || { leads: 0, actualTu: 0, actualOthers: 0 }),
+            approved: true,
+            approvedAt: new Date().toISOString()
+          };
+          count++;
+        }
+      });
+      if (count > 0) {
+        persistState(true);
+        renderWeeklyView();
+        showToast(`${count} জন কর্মীর টার্গেট একসাথে অনুমোদন করা হয়েছে`, 'success');
+      } else {
+        showToast('অনুমোদনের জন্য নতুন কোনো অর্জনকারী নেই', 'info');
+      }
+    }
+
+    function releaseWeeklyBonusAll() {
+      if (isViewOnly) return;
+      const week = state.weeks.find(w => w.id === activeTabId);
+      if (!week) return;
+      const summary = computeWeekSummary(week);
+      let count = 0;
+      const nowIso = new Date().toISOString();
+      summary.rows.forEach(r => {
+        if (r.qualified && !r.delivered) {
+          week.entries[r.emp.id] = {
+            ...(week.entries[r.emp.id] || { leads: 0, actualTu: 0, actualOthers: 0 }),
+            approved: true,
+            approvedAt: r.approvedAt || nowIso,
+            delivered: true,
+            deliveredAt: nowIso
+          };
+          count++;
+        }
+      });
+      if (count > 0) {
+        persistState(true);
+        renderWeeklyView();
+        showToast(`${count} জন কর্মীর বোনাস পরিশোধিত (Delivered) হয়েছে`, 'success');
+      } else {
+        showToast('বিতরণের জন্য নতুন কোনো বোনাস বাকি নেই', 'info');
+      }
     }
 
     function clearCurrentWeekData() {
@@ -1360,6 +1460,23 @@
       const weeks = buildDefaultMonthWeeks(2026, 11, employees);
       const todayISO = getTodayISO();
 
+      // Seed Week 1 (6 Dec 2026 - 12 Dec 2026) baseline data so Week 1 is never empty on initial setup
+      const week1 = weeks.find(w => w.startDate === '2026-12-06' && w.endDate === '2026-12-12');
+      if (week1) {
+        week1.label = 'Dec Week 1';
+        const week1Seeds = [
+          { leads: 85, actualTu: 2.0, actualOthers: 3.0 },  // Ruisaw Marma (112)
+          { leads: 90, actualTu: 2.0, actualOthers: 2.0 },  // Kranu Ching Marma (113)
+          { leads: 88, actualTu: 3.0, actualOthers: 5.0 },  // Angkrui Marma (115)
+          { leads: 92, actualTu: 3.0, actualOthers: 6.0 },  // Usamong Marma (116)
+          { leads: 40, actualTu: 1.0, actualOthers: 2.0 },  // Nyari Muge (117)
+          { leads: 42, actualTu: 1.0, actualOthers: 3.0 }   // Paimra Marma popy (118)
+        ];
+        employees.forEach((emp, i) => {
+          if (week1Seeds[i]) week1.entries[emp.id] = { ...week1Seeds[i] };
+        });
+      }
+
       // Seed exact Google Sheet data for Dec Week 2 (13 Dec 2026 - 19 Dec 2026)
       const curWeek = weeks.find(w => w.startDate === '2026-12-13' && w.endDate === '2026-12-19')
         || weeks.find(w => isInDateRange(todayISO, w.startDate, w.endDate))
@@ -1409,13 +1526,16 @@
 
     function persistState(pushCloud = false) {
       if (!state) return;
-      state.updatedAt = new Date().toISOString();
+      const nowIso = new Date().toISOString();
+      state.updatedAt = nowIso;
+      lastLocalEditTime = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
         console.warn('Local storage save failed:', err);
       }
       if (pushCloud && !isViewOnly) {
+        hasPendingCloudPush = true;
         pushStateToCloud();
       }
     }
@@ -1429,12 +1549,19 @@
     }
 
     async function pushStateToCloud() {
-      if (!supabaseUrl || !supabaseAnonKey || isCloudSyncing) return;
+      if (!supabaseUrl || !supabaseAnonKey) return;
+      if (isCloudSyncing) {
+        hasPendingCloudPush = true;
+        return;
+      }
       isCloudSyncing = true;
+      hasPendingCloudPush = false;
       updateCloudStatusPill('syncing', 'Saving...');
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
       try {
+        const snapshot = JSON.parse(JSON.stringify(state));
+        const syncTimestamp = snapshot.updatedAt || new Date().toISOString();
         const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?on_conflict=id`;
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -1444,8 +1571,8 @@
           },
           body: JSON.stringify({
             id: supabaseRowId,
-            payload: state,
-            updated_at: new Date().toISOString()
+            payload: snapshot,
+            updated_at: syncTimestamp
           }),
           signal: controller.signal
         });
@@ -1455,6 +1582,7 @@
         }
         updateCloudStatusPill('ok', 'Supabase Live');
       } catch (err) {
+        hasPendingCloudPush = true;
         const isNetworkBlock = err?.name === 'AbortError' || /failed to fetch/i.test(err?.message || '');
         updateCloudStatusPill('error', isNetworkBlock ? 'Offline / Blocked' : 'Sync Error');
         if (!isNetworkBlock) {
@@ -1464,11 +1592,18 @@
       } finally {
         clearTimeout(timeoutId);
         isCloudSyncing = false;
+        if (hasPendingCloudPush && !isViewOnly) {
+          setTimeout(() => pushStateToCloud(), 400);
+        }
       }
     }
 
     async function pullStateFromCloud(showFeedback = false) {
       if (!supabaseUrl || !supabaseAnonKey) return;
+      if (isCloudSyncing || hasPendingCloudPush) {
+        if (showFeedback) await pushStateToCloud();
+        return;
+      }
       if (showFeedback) updateCloudStatusPill('syncing', 'Syncing...');
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -1490,15 +1625,16 @@
           const localTime = Date.parse(state?.updatedAt || 0) || 0;
 
           if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks) && cloudState.weeks.length > 0) {
-            if (!showFeedback && localTime > cloudTime + 3000) {
+            const recentlyEditedLocally = (Date.now() - lastLocalEditTime) < 15000;
+            if (!showFeedback && (recentlyEditedLocally || localTime > cloudTime + 1000)) {
               updateCloudStatusPill('ok', 'Supabase Live');
               return;
             }
             const hasAnyWeekData = cloudState.weeks.some(w =>
-              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
+              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0 || e?.approved || e?.delivered)
             );
             const localHasData = state && Array.isArray(state.weeks) && state.weeks.some(w =>
-              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
+              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0 || e?.approved || e?.delivered)
             );
             if (hasAnyWeekData || !localHasData) {
               const normalizedWeeks = cloudState.weeks.map(w => {
@@ -1508,13 +1644,18 @@
                   cleanEntries[emp.id] = {
                     leads: Number(e.leads) || 0,
                     actualTu: Number(e.actualTu) || 0,
-                    actualOthers: Number(e.actualOthers) || 0
+                    actualOthers: Number(e.actualOthers) || 0,
+                    approved: Boolean(e.approved),
+                    approvedAt: e.approvedAt || '',
+                    delivered: Boolean(e.delivered),
+                    deliveredAt: e.deliveredAt || ''
                   };
                 });
                 return { ...w, entries: cleanEntries };
               });
               state = {
                 ...cloudState,
+                updatedAt: rows[0].updated_at || cloudState.updatedAt || new Date().toISOString(),
                 employees: cloudState.employees.map(e => ({ ...e })),
                 weeks: normalizedWeeks
               };
@@ -1522,11 +1663,12 @@
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               renderAll();
             } else if (!isViewOnly) {
-              pushStateToCloud();
+              hasPendingCloudPush = true;
+              await pushStateToCloud();
             }
           }
         } else if (!isViewOnly && state) {
-          // Seed empty Supabase table once so View Only users also see data
+          hasPendingCloudPush = true;
           await pushStateToCloud();
         }
         updateCloudStatusPill('ok', 'Supabase Live');
@@ -1539,74 +1681,6 @@
         }
       } finally {
         clearTimeout(timeoutId);
-      }
-    }
-
-    async function pullStateFromCloud(showFeedback = false) {
-      if (!supabaseUrl || !supabaseAnonKey) return;
-      if (showFeedback) updateCloudStatusPill('syncing', 'Syncing...');
-      try {
-        const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?id=eq.${encodeURIComponent(supabaseRowId)}&select=payload,updated_at`;
-        const res = await fetch(endpoint, {
-          method: 'GET',
-          headers: getSupabaseHeaders()
-        });
-        if (!res.ok) {
-          const text = await res.text();
-          throw new Error(`HTTP ${res.status}: ${text}`);
-        }
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-          const cloudState = rows[0].payload;
-          const cloudTime = Date.parse(rows[0].updated_at || cloudState.updatedAt || 0) || 0;
-          const localTime = Date.parse(state?.updatedAt || 0) || 0;
-
-          if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks) && cloudState.weeks.length > 0) {
-            if (!showFeedback && localTime > cloudTime + 3000) {
-              updateCloudStatusPill('ok', 'Supabase Live');
-              return;
-            }
-            const hasAnyWeekData = cloudState.weeks.some(w =>
-              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
-            );
-            const localHasData = state && Array.isArray(state.weeks) && state.weeks.some(w =>
-              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
-            );
-            if (hasAnyWeekData || !localHasData) {
-              const normalizedWeeks = cloudState.weeks.map(w => {
-                const cleanEntries = {};
-                cloudState.employees.forEach(emp => {
-                  const e = (w.entries && w.entries[emp.id]) || { leads: 0, actualTu: 0, actualOthers: 0 };
-                  cleanEntries[emp.id] = {
-                    leads: Number(e.leads) || 0,
-                    actualTu: Number(e.actualTu) || 0,
-                    actualOthers: Number(e.actualOthers) || 0
-                  };
-                });
-                return { ...w, entries: cleanEntries };
-              });
-              state = {
-                ...cloudState,
-                employees: cloudState.employees.map(e => ({ ...e })),
-                weeks: normalizedWeeks
-              };
-              ensureMonthExists(calYear, calMonth);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              renderAll();
-            } else if (!isViewOnly) {
-              pushStateToCloud();
-            }
-          }
-        } else if (!isViewOnly && state) {
-          // Seed empty Supabase table once so View Only users also see data
-          await pushStateToCloud();
-        }
-        updateCloudStatusPill('ok', 'Supabase Live');
-        if (showFeedback) showToast('ক্লাউড ডাটা সিংক হয়েছে', 'success');
-      } catch (err) {
-        console.error('Supabase pull error:', err);
-        updateCloudStatusPill('error', 'Offline');
-        if (showFeedback) showToast(`Sync failed: ${err.message}`, 'error');
       }
     }
 
@@ -1698,7 +1772,14 @@
       const rows = (state.employees || []).map(emp => {
         const entry = (week && week.entries && week.entries[emp.id]) || { leads: 0, actualTu: 0, actualOthers: 0 };
         const calc = calculateEmployeeRow(entry, rules);
-        return { emp, ...calc };
+        return {
+          emp,
+          ...calc,
+          approved: Boolean(entry.approved),
+          approvedAt: entry.approvedAt || '',
+          delivered: Boolean(entry.delivered),
+          deliveredAt: entry.deliveredAt || ''
+        };
       });
 
       const totLeads = rows.reduce((s, r) => s + r.leads, 0);
@@ -2071,6 +2152,7 @@
         const badge = r.qualified
           ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Achieved</span>`
           : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Not Achieved</span>`;
+
         return `<tr class="hover:bg-slate-50/80">
           <td class="py-3 px-4 sticky left-0 bg-white font-semibold text-slate-900">${escapeHtml(r.emp.name)} <span class="text-slate-400 text-xs">(${escapeHtml(r.emp.code || '')})</span></td>
           <td class="py-3 px-3 text-center bg-indigo-50/30"><input type="number" min="0" step="1" value="${r.leads}" ${disabledAttr} onchange="updateWeekCell('${r.emp.id}','leads',this.value)" class="${inputCls}" /></td>
@@ -2105,6 +2187,116 @@
         <td class="py-3 px-3 text-right">${summary.totExtraBonus.toLocaleString()}</td>
         <td class="py-3 px-4 text-right text-amber-300">${summary.totAllBonus.toLocaleString()}</td>
       </tr>`;
+
+      // Render Separate Highlighted Approval & Delivery Panel
+      const footerBar = document.getElementById('approval-footer-bar');
+      if (footerBar) {
+        const achievers = summary.rows.filter(r => r.qualified);
+        const approvedCount = achievers.filter(r => r.approved).length;
+        const deliveredCount = achievers.filter(r => r.delivered).length;
+        const pendingApproval = achievers.filter(r => !r.approved).length;
+        const pendingDelivery = achievers.filter(r => !r.delivered).length;
+
+        const headerHtml = `
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-800">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-award text-xl"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base sm:text-lg font-extrabold text-white">টার্গেট অনুমোদন ও বোনাস ডেলিভারি প্যানেল</h3>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">${escapeHtml(week.label)}</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  ${isViewOnly
+                    ? 'আপনি View-Only মোডে আছেন। নিচে টার্গেট অর্জনকারী কর্মীদের অনুমোদন ও বোনাস পরিশোধের অবস্থা দেখুন।'
+                    : 'টার্গেট অর্জনকারী কর্মীদের বোনাস অনুমোদন (Approve) ও পরিশোধিত (Delivered / Paid) হিসেবে চিহ্নিত করুন।'}
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 tabular-nums">
+              <span class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">
+                Achievers: <strong class="text-white">${achievers.length}</strong>
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200">
+                Approved: <strong class="text-amber-300">${approvedCount}/${achievers.length}</strong>
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200">
+                Paid: <strong class="text-emerald-300">${deliveredCount}/${achievers.length}</strong>
+              </span>
+            </div>
+          </div>
+        `;
+
+        const cardsHtml = achievers.length === 0
+          ? `<div class="py-8 text-center text-sm text-slate-400">
+               <i class="fa-regular fa-face-meh text-2xl mb-2 block text-slate-500"></i>
+               এই সপ্তাহে এখনও কোনো কর্মী টার্গেট অর্জন করেননি।
+             </div>`
+          : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-5">
+               ${achievers.map(r => {
+                 const statusBadge = r.delivered
+                   ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"><i class="fa-solid fa-circle-check"></i> Delivered (পরিশোধিত)</span>`
+                   : r.approved
+                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30"><i class="fa-solid fa-check-double"></i> Approved by Admin</span>`
+                     : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700"><i class="fa-solid fa-hourglass-half"></i> Pending Approval</span>`;
+
+                 const actionsHtml = isViewOnly
+                   ? `<div class="pt-3 border-t border-slate-800 text-xs text-slate-400">
+                        ${r.delivered
+                          ? `<span class="text-emerald-300 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> ${r.totalBonus.toLocaleString()} BDT পরিশোধ করা হয়েছে।</span>`
+                          : r.approved
+                            ? `<span class="text-amber-300 font-semibold"><i class="fa-regular fa-clock mr-1"></i> অনুমোদিত — বোনাস ডেলিভারির অপেক্ষায়।</span>`
+                            : `<span><i class="fa-regular fa-clock mr-1"></i> অ্যাডমিন রিভিউতে আছে।</span>`}
+                      </div>`
+                   : `<div class="pt-3 border-t border-slate-800 flex items-center gap-2">
+                        ${!r.approved
+                          ? `<button onclick="approveEmployeeBonus('${r.emp.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer"><i class="fa-solid fa-check"></i> Approve</button>`
+                          : `<span class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-800 text-emerald-300 text-xs font-semibold border border-slate-700"><i class="fa-solid fa-check-double"></i> Approved</span>`}
+                        ${!r.delivered
+                          ? `<button onclick="deliverEmployeeBonus('${r.emp.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer"><i class="fa-solid fa-money-check-dollar"></i> Deliver / Paid</button>`
+                          : `<span class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30"><i class="fa-solid fa-circle-check"></i> Paid</span>`}
+                      </div>`;
+
+                 return `
+                   <div class="rounded-2xl bg-slate-900/90 border ${r.delivered ? 'border-emerald-500/40' : r.approved ? 'border-amber-500/40' : 'border-slate-800'} p-4 flex flex-col justify-between gap-3">
+                     <div class="flex items-start justify-between gap-2">
+                       <div>
+                         <div class="font-bold text-white text-sm">${escapeHtml(r.emp.name)}</div>
+                         <div class="text-[11px] text-slate-400">ID: ${escapeHtml(r.emp.code || '')} • Actual ${r.totalActual.toFixed(1)} / ${r.totalTarget.toFixed(1)}</div>
+                       </div>
+                       <div class="text-right tabular-nums">
+                         <div class="text-base font-extrabold text-amber-300">${r.totalBonus.toLocaleString()} <span class="text-[10px] font-semibold">BDT</span></div>
+                         <div class="text-[10px] text-slate-400">Base ${r.baseBonus} + Extra ${r.extraBonus}</div>
+                       </div>
+                     </div>
+                     <div>${statusBadge}</div>
+                     ${actionsHtml}
+                   </div>
+                 `;
+               }).join('')}
+             </div>`;
+
+        const adminBulkFooter = (!isViewOnly && achievers.length > 0)
+          ? `<div class="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+               <div class="text-xs text-amber-200/90">
+                 <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i>
+                 বাকি আছে: <strong>${pendingApproval}</strong> টি অনুমোদন এবং <strong>${pendingDelivery}</strong> টি ডেলিভারি।
+               </div>
+               <div class="flex flex-wrap items-center gap-2">
+                 <button onclick="bulkApproveAllAchieved()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition cursor-pointer">
+                   <i class="fa-solid fa-check-double text-amber-400"></i> Bulk Approve All Achieved
+                 </button>
+                 <button onclick="releaseWeeklyBonusAll()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+                   <i class="fa-solid fa-money-bill-wave"></i> Release Weekly Bonus (সবাইকে বিতরণ)
+                 </button>
+               </div>
+             </div>`
+          : '';
+
+        footerBar.innerHTML = headerHtml + cardsHtml + adminBulkFooter;
+      }
 
       renderSalesChart(summary);
       renderLeaderboard(summary);
