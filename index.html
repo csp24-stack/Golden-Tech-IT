@@ -926,7 +926,7 @@
 
     // ==================== STATE ====================
     let state = null;
-    let lang = 'bn'; // 'bn' or 'en'
+    let lang = 'en'; // 'bn' or 'en'
     let isViewOnly = false;
     let calYear = 2026;
     let calMonth = 11; // December
@@ -950,8 +950,12 @@
       if (!week || !week.startDate || !week.endDate) return;
 
       // Use fixed Bangladesh Standard Time (+06:00) so every user sees the exact same countdown
-      const startMs = new Date(`${week.startDate}T00:00:00+06:00`).getTime();
-      const endMs = new Date(`${week.endDate}T23:59:59.999+06:00`).getTime();
+      // Office time runs 9:30 PM - 7:30 AM, so the week closes at 7:30 AM the morning after endDate
+      const startMs = new Date(`${week.startDate}T21:30:00+06:00`).getTime();
+      const [endY, endM, endD] = week.endDate.split('-').map(Number);
+      const nextDayDate = new Date(Date.UTC(endY, endM - 1, endD + 1));
+      const nextDayISO = nextDayDate.toISOString().slice(0, 10);
+      const endMs = new Date(`${nextDayISO}T07:30:00+06:00`).getTime();
       const nowMs = Date.now();
 
       const totalMs = Math.max(1, endMs - startMs);
@@ -979,8 +983,8 @@
         ? `${elapsedPct}% of the week elapsed`
         : `সপ্তাহের ${elapsedPct}% অতিক্রান্ত`;
       document.getElementById('cd-end-text').textContent = isEn
-        ? `Ends: ${formatShortDate(week.endDate)}, 11:59 PM`
-        : `শেষ সময়: ${formatShortDate(week.endDate)}, রাত ১১:৫৯`;
+        ? `Ends: ${formatShortDate(week.endDate)} shift, 7:30 AM`
+        : `শেষ সময়: ${formatShortDate(week.endDate)} (অফিস শেষে সকাল ৭:৩০)`;
 
       const summary = computeWeekSummary(week);
       const remainingTargets = Math.max(0, summary.empCount - summary.achievedCount);
@@ -994,18 +998,18 @@
       if (remainingMs <= 0) {
         urgencyTitle.textContent = isEn ? 'This week has ended!' : 'এই সপ্তাহটি শেষ হয়েছে!';
         urgencyDesc.textContent = isEn
-          ? 'The week closing time has passed. Review final results above.'
-          : 'সপ্তাহের শেষ সময় অতিক্রান্ত হয়েছে। নিচে চূড়ান্ত ফলাফল দেখুন।';
+          ? 'The week closing time (7:30 AM) has passed. Review final results above.'
+          : 'সপ্তাহের শেষ সময় (সকাল ৭:৩০) অতিক্রান্ত হয়েছে। নিচে চূড়ান্ত ফলাফল দেখুন।';
       } else if (days === 0) {
         urgencyTitle.textContent = isEn ? 'Final hours to hit target!' : 'টার্গেট পূরণের শেষ মুহূর্ত!';
         urgencyDesc.textContent = isEn
-          ? 'This week closes tonight at 11:59 PM.'
-          : 'আজ রাত ১১:৫৯ মিনিটে সপ্তাহ শেষ হবে।';
+          ? 'This week closes at 7:30 AM (end of office shift).'
+          : 'সকাল ৭:৩০ মিনিটে (অফিস শেষে) সপ্তাহের টার্গেট হিসাব সম্পন্ন হবে।';
       } else {
         urgencyTitle.textContent = isEn ? 'Week is in progress' : 'সপ্তাহ চলমান রয়েছে';
         urgencyDesc.textContent = isEn
-          ? `${days} day(s) left before the week closes at 11:59 PM.`
-          : `সপ্তাহ শেষ হতে আরও ${days} দিন বাকি (রাত ১১:৫৯ পর্যন্ত)।`;
+          ? `${days} day(s) left before the week closes at 7:30 AM.`
+          : `সপ্তাহ শেষ হতে আরও ${days} দিন বাকি (সকাল ৭:৩০ পর্যন্ত)।`;
       }
     }
 
@@ -1494,17 +1498,17 @@
       const weeks = buildDefaultMonthWeeks(2026, 11, employees);
       const todayISO = getTodayISO();
 
-      // Seed Week 1 (6 Dec 2026 - 12 Dec 2026) baseline data so Week 1 is never empty on initial setup
+      // Seed Week 1 (6 Dec 2026 - 12 Dec 2026) exact last update data so it is never lost
       const week1 = weeks.find(w => w.startDate === '2026-12-06' && w.endDate === '2026-12-12');
       if (week1) {
         week1.label = 'Dec Week 1';
         const week1Seeds = [
-          { leads: 85, actualTu: 2.0, actualOthers: 3.0 },  // Ruisaw Marma (112)
-          { leads: 90, actualTu: 2.0, actualOthers: 2.0 },  // Kranu Ching Marma (113)
-          { leads: 88, actualTu: 3.0, actualOthers: 5.0 },  // Angkrui Marma (115)
-          { leads: 92, actualTu: 3.0, actualOthers: 6.0 },  // Usamong Marma (116)
-          { leads: 40, actualTu: 1.0, actualOthers: 2.0 },  // Nyari Muge (117)
-          { leads: 42, actualTu: 1.0, actualOthers: 3.0 }   // Paimra Marma popy (118)
+          { leads: 150, actualTu: 7.0, actualOthers: 18.0 }, // Ruisaw Marma (112)
+          { leads: 162, actualTu: 4.0, actualOthers: 11.0 }, // Kranu Ching Marma (113)
+          { leads: 135, actualTu: 4.0, actualOthers: 9.0 },  // Angkrui Marma (115)
+          { leads: 150, actualTu: 7.0, actualOthers: 7.0 },  // Usamong Marma (116)
+          { leads: 81, actualTu: 1.0, actualOthers: 6.0 },   // Nyari Muge (117)
+          { leads: 97, actualTu: 1.0, actualOthers: 4.0 }    // Paimra Marma popy (118)
         ];
         employees.forEach((emp, i) => {
           if (week1Seeds[i]) week1.entries[emp.id] = { ...week1Seeds[i] };
@@ -1562,6 +1566,9 @@
       if (!state) return;
       const nowIso = new Date().toISOString();
       state.updatedAt = nowIso;
+      if (activeTabId && !String(activeTabId).startsWith('monthly_')) {
+        state.lastActiveWeekId = activeTabId;
+      }
       lastLocalEditTime = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1671,10 +1678,22 @@
               Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0 || e?.approved || e?.delivered)
             );
             if (hasAnyWeekData || !localHasData) {
+              // Smart merge: preserve local weeks/entries that are missing from cloud
+              const localWeekMap = {};
+              if (state && Array.isArray(state.weeks)) {
+                state.weeks.forEach(lw => { localWeekMap[lw.id] = lw; });
+              }
+              const cloudWeekIds = new Set();
               const normalizedWeeks = cloudState.weeks.map(w => {
+                cloudWeekIds.add(w.id);
+                const localW = localWeekMap[w.id];
                 const cleanEntries = {};
                 cloudState.employees.forEach(emp => {
-                  const e = (w.entries && w.entries[emp.id]) || { leads: 0, actualTu: 0, actualOthers: 0 };
+                  const ce = (w.entries && w.entries[emp.id]) || null;
+                  const le = (localW && localW.entries && localW.entries[emp.id]) || null;
+                  const cHas = ce && ((Number(ce.leads) || 0) > 0 || (Number(ce.actualTu) || 0) > 0 || (Number(ce.actualOthers) || 0) > 0 || ce.approved || ce.delivered);
+                  const lHas = le && ((Number(le.leads) || 0) > 0 || (Number(le.actualTu) || 0) > 0 || (Number(le.actualOthers) || 0) > 0 || le.approved || le.delivered);
+                  const e = (cHas ? ce : (lHas ? le : (ce || le))) || { leads: 0, actualTu: 0, actualOthers: 0 };
                   cleanEntries[emp.id] = {
                     leads: Number(e.leads) || 0,
                     actualTu: Number(e.actualTu) || 0,
@@ -1687,8 +1706,17 @@
                 });
                 return { ...w, entries: cleanEntries };
               });
+              // Keep any extra weeks that exist locally but not yet in cloud
+              if (state && Array.isArray(state.weeks)) {
+                state.weeks.forEach(lw => {
+                  if (!cloudWeekIds.has(lw.id)) {
+                    normalizedWeeks.push(lw);
+                  }
+                });
+              }
               state = {
                 ...cloudState,
+                lastActiveWeekId: cloudState.lastActiveWeekId || (state && state.lastActiveWeekId) || activeTabId,
                 updatedAt: rows[0].updated_at || cloudState.updatedAt || new Date().toISOString(),
                 employees: cloudState.employees.map(e => ({ ...e })),
                 weeks: normalizedWeeks
@@ -2598,12 +2626,15 @@
       loadCloudConfig();
       loadLocalState();
 
-      // Always open on the ongoing current week
-      const ongoing = getOngoingWeek();
-      if (ongoing) {
-        calYear = ongoing.year;
-        calMonth = ongoing.month;
-        activeTabId = ongoing.id;
+      // Resume from the last updated week if available, otherwise ongoing week
+      const lastWeek = state && state.lastActiveWeekId
+        ? state.weeks.find(w => w.id === state.lastActiveWeekId)
+        : null;
+      const startWeek = lastWeek || getOngoingWeek();
+      if (startWeek) {
+        calYear = startWeek.year;
+        calMonth = startWeek.month;
+        activeTabId = startWeek.id;
       }
 
       renderAll();
