@@ -76,8 +76,27 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
       <!-- Brand Identity -->
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-inner">
-          GT
+        <div class="w-11 h-11 rounded-xl bg-slate-950 border border-amber-400/50 flex items-center justify-center shadow-inner overflow-hidden shrink-0" title="Golden Tech IT — Your Digital Future">
+          <svg viewBox="0 0 120 100" class="w-10 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="Golden Tech IT Logo">
+            <defs>
+              <linearGradient id="gtGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a" />
+                <stop offset="45%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#b45309" />
+              </linearGradient>
+            </defs>
+            <!-- Pixel squares top-right -->
+            <rect x="92" y="10" width="8" height="8" fill="url(#gtGold)" />
+            <rect x="103" y="4" width="6" height="6" fill="#fde047" />
+            <rect x="84" y="20" width="10" height="10" fill="url(#gtGold)" />
+            <rect x="99" y="23" width="6" height="6" fill="#f59e0b" />
+            <!-- G arc -->
+            <path d="M68 24 A30 30 0 1 0 70 72 L70 50 L46 50 L53 41 L80 41 L80 78 A40 40 0 1 1 76 19 Z" fill="url(#gtGold)" />
+            <!-- T crossbar & stem -->
+            <path d="M56 33 L106 33 L97 44 L78 44 L78 88 L67 88 L67 44 L49 44 Z" fill="url(#gtGold)" />
+            <!-- Orbital swoosh -->
+            <path d="M14 66 C8 54, 48 34, 108 37 C114 37, 115 43, 104 51 C86 64, 52 74, 24 72" fill="none" stroke="url(#gtGold)" stroke-width="3.5" stroke-linecap="round" />
+          </svg>
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -169,6 +188,9 @@
 
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Office Notice Board Banner (With Publish / Unpublish) -->
+    <section id="office-notice-section" class="hidden"></section>
 
     <!-- View-Only Mode Banner (Shown automatically when role === 'view') -->
     <div id="view-only-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm text-amber-900 shadow-xs">
@@ -880,6 +902,50 @@
     </div>
   </div>
 
+  <!-- 7. Edit Office Notice Modal -->
+  <div id="notice-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-bullhorn text-amber-400"></i>
+          <span>Office Notice / অফিস নোটিশ</span>
+        </h3>
+        <button onclick="closeModal('notice-modal')" class="text-slate-400 hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs sm:text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Notice Type / ধরন</label>
+          <select id="notice-type-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+            <option value="urgent">Urgent Notice (Amber/Gold)</option>
+            <option value="info">General Info (Blue)</option>
+            <option value="alert">Deadline Alert (Red)</option>
+            <option value="success">Congrats / Bonus (Green)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Notice Message / নোটিশ বার্তা</label>
+          <textarea id="notice-message-input" rows="4" placeholder="Write your office notice here..." class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <div class="font-bold text-slate-800 text-xs">Publish Status</div>
+            <div class="text-[11px] text-slate-500">Unpublished notices are hidden from View-Only users.</div>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="notice-published-checkbox" class="w-4 h-4 accent-amber-500 rounded" />
+            <span class="text-xs font-bold text-slate-700">Published</span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button onclick="closeModal('notice-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button onclick="saveNoticeModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm cursor-pointer">Save Notice</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ==================== SUPABASE & STORAGE CONFIG ====================
     const STORAGE_KEY = 'golden_tech_it_sales_tracker_v2';
@@ -924,227 +990,265 @@
       { id: 'emp_118', name: 'Paimra Marma popy', code: '118' }
     ];
 
-    // ==================== STATE ====================
-    let state = null;
-    let lang = 'en'; // 'bn' or 'en'
-    let isViewOnly = false;
-    let calYear = 2026;
-    let calMonth = 11; // December
-    let activeTabId = null; // week id or 'monthly_YYYY_MM'
-    let calendarExpanded = true;
+    const DEFAULT_NOTICE = {
+      message: 'Target calculations and week-end cutoff is strictly Saturday 7:30 AM (Office hours: 9:30 PM - 7:30 AM). All weekly targets must be submitted before cutoff for bonus approval.',
+      type: 'urgent', // 'urgent' | 'info' | 'alert' | 'success'
+      published: false,
+      updatedAt: ''
+    };
 
+    // ==================== RUNTIME STATE & DATE/CALENDAR HELPERS ====================
+    let state = null;
+    let lang = 'en'; // Default language: English
+    let isViewOnly = false;
+    let activeTabId = null;
+    let calYear = 2026;
+    let calMonth = 11; // December (0-indexed)
+    let calendarExpanded = true;
+    let countdownIntervalId = null;
     let salesChartObj = null;
     let monthlyChartObj = null;
-    let countdownIntervalId = null;
 
-    // ==================== WEEKLY COUNTDOWN TIMER ====================
-    function updateWeeklyCountdown() {
-      const card = document.getElementById('weekly-countdown-card');
-      if (!card || !state) return;
-
-      const isMonthly = String(activeTabId || '').startsWith('monthly_');
-      card.classList.toggle('hidden', isMonthly);
-      if (isMonthly) return;
-
-      const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
-      if (!week || !week.startDate || !week.endDate) return;
-
-      // Use fixed Bangladesh Standard Time (+06:00) so every user sees the exact same countdown
-      // Office time runs 9:30 PM - 7:30 AM, so the week closes at 7:30 AM the morning after endDate
-      const startMs = new Date(`${week.startDate}T21:30:00+06:00`).getTime();
-      const [endY, endM, endD] = week.endDate.split('-').map(Number);
-      const nextDayDate = new Date(Date.UTC(endY, endM - 1, endD + 1));
-      const nextDayISO = nextDayDate.toISOString().slice(0, 10);
-      const endMs = new Date(`${nextDayISO}T07:30:00+06:00`).getTime();
-      const nowMs = Date.now();
-
-      const totalMs = Math.max(1, endMs - startMs);
-      const remainingMs = Math.max(0, endMs - nowMs);
-      const elapsedPct = Math.max(0, Math.min(100, Math.round(((nowMs - startMs) / totalMs) * 100)));
-
-      const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((remainingMs / (1000 * 60 * 60)) % 24);
-      const mins = Math.floor((remainingMs / (1000 * 60)) % 60);
-      const secs = Math.floor((remainingMs / 1000) % 60);
-
-      const isEn = lang === 'en';
-      document.getElementById('cd-heading').textContent = isEn ? 'Time Remaining This Week' : 'সপ্তাহ শেষ হতে বাকি';
-      document.getElementById('cd-subheading').textContent = isEn ? `Countdown for ${week.label}` : `Time Remaining — ${week.label}`;
-      document.getElementById('cd-pill-label').textContent = isEn ? 'Remaining time until week closes' : 'চলতি সপ্তাহ শেষ হতে বাকি সময়';
-      document.getElementById('cd-week-badge').innerHTML = `<i class="fa-regular fa-calendar"></i><span>${escapeHtml(week.label)}: ${formatShortDate(week.startDate)} - ${formatShortDate(week.endDate)}</span>`;
-
-      document.getElementById('cd-days').textContent = String(days);
-      document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
-      document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
-      document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
-
-      document.getElementById('cd-progress-bar').style.width = `${elapsedPct}%`;
-      document.getElementById('cd-progress-text').textContent = isEn
-        ? `${elapsedPct}% of the week elapsed`
-        : `সপ্তাহের ${elapsedPct}% অতিক্রান্ত`;
-      document.getElementById('cd-end-text').textContent = isEn
-        ? `Ends: ${formatShortDate(week.endDate)} shift, 7:30 AM`
-        : `শেষ সময়: ${formatShortDate(week.endDate)} (অফিস শেষে সকাল ৭:৩০)`;
-
-      const summary = computeWeekSummary(week);
-      const remainingTargets = Math.max(0, summary.empCount - summary.achievedCount);
-      document.getElementById('cd-achieved-pill').textContent = `${summary.achievedCount} / ${summary.empCount} Achieved`;
-      document.getElementById('cd-remaining-pill').textContent = isEn
-        ? `Targets remaining: ${remainingTargets}`
-        : `Targets remaining: ${remainingTargets}`;
-
-      const urgencyTitle = document.getElementById('cd-urgency-title');
-      const urgencyDesc = document.getElementById('cd-urgency-desc');
-      if (remainingMs <= 0) {
-        urgencyTitle.textContent = isEn ? 'This week has ended!' : 'এই সপ্তাহটি শেষ হয়েছে!';
-        urgencyDesc.textContent = isEn
-          ? 'The week closing time (7:30 AM) has passed. Review final results above.'
-          : 'সপ্তাহের শেষ সময় (সকাল ৭:৩০) অতিক্রান্ত হয়েছে। নিচে চূড়ান্ত ফলাফল দেখুন।';
-      } else if (days === 0) {
-        urgencyTitle.textContent = isEn ? 'Final hours to hit target!' : 'টার্গেট পূরণের শেষ মুহূর্ত!';
-        urgencyDesc.textContent = isEn
-          ? 'This week closes at 7:30 AM (end of office shift).'
-          : 'সকাল ৭:৩০ মিনিটে (অফিস শেষে) সপ্তাহের টার্গেট হিসাব সম্পন্ন হবে।';
-      } else {
-        urgencyTitle.textContent = isEn ? 'Week is in progress' : 'সপ্তাহ চলমান রয়েছে';
-        urgencyDesc.textContent = isEn
-          ? `${days} day(s) left before the week closes at 7:30 AM.`
-          : `সপ্তাহ শেষ হতে আরও ${days} দিন বাকি (সকাল ৭:৩০ পর্যন্ত)।`;
-      }
-    }
-
-    // ==================== DATE & CALENDAR UTILITIES ====================
-    function toISO(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    function formatShortDate(iso) {
-      if (!iso) return '';
-      const [y, m, d] = iso.split('-').map(Number);
-      return `${d} ${MONTH_SHORT[m - 1]} ${y}`;
+    function toISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function getTodayISO() {
       return toISO(new Date());
     }
 
-    function isInDateRange(iso, start, end) {
-      return iso >= start && iso <= end;
+    function isInDateRange(iso, startIso, endIso) {
+      if (!iso || !startIso || !endIso) return false;
+      return iso >= startIso && iso <= endIso;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const parts = String(iso).split('-').map(Number);
+      if (parts.length !== 3) return iso;
+      const [y, m, d] = parts;
+      const mName = MONTH_SHORT[m - 1] || '';
+      return `${d} ${mName} ${y}`;
     }
 
     function buildDefaultMonthWeeks(year, month, employees) {
-      const weeks = [];
-      const firstDay = new Date(year, month, 1);
-      const lastDay = new Date(year, month + 1, 0);
-      let cursor = new Date(firstDay);
+      const empList = Array.isArray(employees) ? employees : (state?.employees || DEFAULT_EMPLOYEES);
+      const ranges = [
+        { label: `${MONTH_SHORT[month]} Week 1`, start: `${year}-${String(month + 1).padStart(2, '0')}-06`, end: `${year}-${String(month + 1).padStart(2, '0')}-12` },
+        { label: `${MONTH_SHORT[month]} Week 2`, start: `${year}-${String(month + 1).padStart(2, '0')}-13`, end: `${year}-${String(month + 1).padStart(2, '0')}-19` },
+        { label: `${MONTH_SHORT[month]} Week 3`, start: `${year}-${String(month + 1).padStart(2, '0')}-20`, end: `${year}-${String(month + 1).padStart(2, '0')}-26` },
+        { label: `${MONTH_SHORT[month]} Week 4`, start: `${year}-${String(month + 1).padStart(2, '0')}-27`, end: `${year === 2026 && month === 11 ? '2027-01-02' : `${year}-${String(month + 1).padStart(2, '0')}-${String(new Date(year, month + 1, 0).getDate()).padStart(2, '0')}`}` }
+      ];
 
-      // For December 2026, shift start so 13 Dec - 19 Dec is explicitly Dec Week 2
-      if (year === 2026 && month === 11) {
-        cursor = new Date(2026, 11, 6);
-      }
-
-      let idx = 1;
-
-      while (cursor <= lastDay) {
-        const start = new Date(cursor);
-        const daysToSat = 6 - start.getDay();
-        const end = new Date(start);
-        end.setDate(start.getDate() + daysToSat);
-
+      return ranges.map((r, idx) => {
         const entries = {};
-        (employees || DEFAULT_EMPLOYEES).forEach(emp => {
+        empList.forEach(emp => {
           entries[emp.id] = { leads: 0, actualTu: 0, actualOthers: 0 };
         });
-
-        weeks.push({
-          id: `wk_${year}_${String(month + 1).padStart(2, '0')}_${idx}`,
+        return {
+          id: `wk_${year}_${String(month + 1).padStart(2, '0')}_${idx + 1}`,
           year,
           month,
-          label: `${MONTH_SHORT[month]} Week ${idx}`,
-          startDate: toISO(start),
-          endDate: toISO(end),
+          label: r.label,
+          startDate: r.start,
+          endDate: r.end,
           entries
-        });
-
-        cursor = new Date(end);
-        cursor.setDate(end.getDate() + 1);
-        idx++;
-      }
-      return weeks;
+        };
+      });
     }
 
     function ensureMonthExists(year, month) {
-      const found = state.weeks.filter(w => w.year === year && w.month === month);
-      if (found.length === 0) {
-        const created = buildDefaultMonthWeeks(year, month, state.employees);
+      if (!state) return;
+      if (!Array.isArray(state.weeks)) state.weeks = [];
+      const existing = state.weeks.filter(w => w.year === year && w.month === month);
+      if (existing.length === 0) {
+        const created = buildDefaultMonthWeeks(year, month, state.employees || DEFAULT_EMPLOYEES);
         state.weeks.push(...created);
       }
-      // Always ensure 13 Dec 2026 - 19 Dec 2026 is labeled Dec Week 2
-      state.weeks.forEach(w => {
-        if (w.startDate === '2026-12-13' && w.endDate === '2026-12-19') {
-          w.label = 'Dec Week 2';
-        }
-      });
     }
 
-    function updateKpiCards(d) {
-      document.getElementById('kpi-leads').textContent = d.totLeads.toLocaleString();
-      const avgLeads = d.empCount > 0 ? (d.totLeads / d.empCount).toFixed(1) : '0';
-      document.getElementById('kpi-avg-leads').textContent = avgLeads;
-
-      document.getElementById('kpi-actual-sales').textContent = d.totActualAll.toFixed(1);
-      document.getElementById('kpi-target-sales').textContent = d.totTargetAll.toFixed(1);
-      const pct = d.totTargetAll > 0 ? Math.min(100, Math.round((d.totActualAll / d.totTargetAll) * 100)) : 0;
-      document.getElementById('kpi-sales-bar').style.width = `${pct}%`;
-      document.getElementById('kpi-tu-breakdown').textContent = `TU: ${d.totActualTu.toFixed(1)} / ${d.totTargetTu.toFixed(1)}`;
-      document.getElementById('kpi-others-breakdown').textContent = `Others: ${d.totActualOthers.toFixed(1)} / ${d.totTargetOthers.toFixed(1)}`;
-
-      document.getElementById('kpi-achieved-count').textContent = d.achievedCount;
-      document.getElementById('kpi-achieved-total').textContent = `/ ${d.empCount} কর্মী`;
-      const qRate = d.empCount > 0 ? Math.round((d.achievedCount / d.empCount) * 100) : 0;
-      document.getElementById('kpi-achieved-rate').textContent = `${qRate}%`;
-
-      document.getElementById('kpi-total-bonus').textContent = d.totAllBonus.toLocaleString();
-      document.getElementById('kpi-base-bonus-split').textContent = `Base: ${d.totBaseBonus.toLocaleString()} BDT`;
-      document.getElementById('kpi-extra-bonus-split').textContent = `Extra: ${d.totExtraBonus.toLocaleString()} BDT`;
-    }
-
-    // ==================== ADMIN INTERACTIONS ====================
     function updateWeekCell(empId, field, rawValue) {
-      if (isViewOnly) return;
-      const week = state.weeks.find(w => w.id === activeTabId);
+      if (isViewOnly || !state) return;
+      const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
+      if (!week) return;
+      if (!week.entries) week.entries = {};
+      const cur = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
+      const val = Math.max(0, Number(rawValue) || 0);
+      week.entries[empId] = {
+        ...cur,
+        [field]: field === 'leads' ? Math.round(val) : val
+      };
+      persistState(true);
+      renderWeeklyView();
+    }
+
+    function updateKpiCards(summary) {
+      if (!summary) return;
+      const empCount = summary.empCount || (state?.employees?.length || 1);
+      const avgLeads = empCount > 0 ? (summary.totLeads / empCount) : 0;
+      const pct = summary.totTargetAll > 0
+        ? Math.min(100, (summary.totActualAll / summary.totTargetAll) * 100)
+        : (summary.totActualAll > 0 ? 100 : 0);
+      const qualRate = empCount > 0 ? Math.round((summary.achievedCount / empCount) * 100) : 0;
+
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      setText('kpi-leads', summary.totLeads.toLocaleString());
+      setText('kpi-avg-leads', avgLeads.toFixed(1));
+      setText('kpi-actual-sales', summary.totActualAll.toFixed(1));
+      setText('kpi-target-sales', summary.totTargetAll.toFixed(1));
+      setText('kpi-tu-breakdown', `TU: ${summary.totActualTu.toFixed(1)} / ${summary.totTargetTu.toFixed(1)}`);
+      setText('kpi-others-breakdown', `Others: ${summary.totActualOthers.toFixed(1)} / ${summary.totTargetOthers.toFixed(1)}`);
+      setText('kpi-achieved-count', String(summary.achievedCount));
+      setText('kpi-achieved-total', lang === 'en' ? `/ ${empCount} staff` : `/ ${empCount} কর্মী`);
+      setText('kpi-achieved-rate', `${qualRate}%`);
+      setText('kpi-total-bonus', summary.totAllBonus.toLocaleString());
+      setText('kpi-base-bonus-split', `Base: ${summary.totBaseBonus.toLocaleString()} BDT`);
+      setText('kpi-extra-bonus-split', `Extra: ${summary.totExtraBonus.toLocaleString()} BDT`);
+
+      const bar = document.getElementById('kpi-sales-bar');
+      if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function updateWeeklyCountdown() {
+      if (!state || !Array.isArray(state.weeks)) return;
+      const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
       if (!week) return;
 
-      const val = Math.max(0, parseFloat(rawValue) || 0);
-      if (!week.entries || typeof week.entries !== 'object') {
-        week.entries = {};
-      }
-      const nextEntries = {};
-      (state.employees || []).forEach(emp => {
-        const cur = week.entries[emp.id] || { leads: 0, actualTu: 0, actualOthers: 0 };
-        nextEntries[emp.id] = {
-          leads: Number(cur.leads) || 0,
-          actualTu: Number(cur.actualTu) || 0,
-          actualOthers: Number(cur.actualOthers) || 0,
-          approved: Boolean(cur.approved),
-          approvedAt: cur.approvedAt || '',
-          delivered: Boolean(cur.delivered),
-          deliveredAt: cur.deliveredAt || ''
-        };
-      });
-      const targetEntry = nextEntries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
-      if (field === 'leads') targetEntry.leads = val;
-      if (field === 'actualTu') targetEntry.actualTu = val;
-      if (field === 'actualOthers') targetEntry.actualOthers = val;
-      nextEntries[empId] = targetEntry;
-      week.entries = nextEntries;
+      // Office cutoff: next day after endDate at 07:30:00+06:00 (BST), while displaying original endDate
+      const [ey, em, ed] = String(week.endDate || '2026-12-19').split('-').map(Number);
+      const endPlusOne = new Date(Date.UTC(ey, (em || 1) - 1, (ed || 19) + 1, 1, 30, 0)); // 07:30 AM +06:00 = 01:30 UTC
+      const [sy, sm, sd] = String(week.startDate || '2026-12-13').split('-').map(Number);
+      const startUtc = new Date(Date.UTC(sy, (sm || 1) - 1, sd || 13, 1, 30, 0));
 
-      persistState(true);
-      renderCalendarPanel();
-      renderWeeklyView();
+      const now = Date.now();
+      const diffMs = Math.max(0, endPlusOne.getTime() - now);
+      const totalSecs = Math.floor(diffMs / 1000);
+      const days = Math.floor(totalSecs / 86400);
+      const hours = Math.floor((totalSecs % 86400) / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+
+      const setText = (id, t) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t;
+      };
+
+      setText('cd-days', String(days));
+      setText('cd-hours', String(hours).padStart(2, '0'));
+      setText('cd-mins', String(mins).padStart(2, '0'));
+      setText('cd-secs', String(secs).padStart(2, '0'));
+
+      const spanMs = Math.max(1, endPlusOne.getTime() - startUtc.getTime());
+      const elapsedPct = Math.min(100, Math.max(0, ((now - startUtc.getTime()) / spanMs) * 100));
+      const bar = document.getElementById('cd-progress-bar');
+      if (bar) bar.style.width = `${elapsedPct.toFixed(1)}%`;
+
+      const dateRangeStr = `${formatShortDate(week.startDate)} - ${formatShortDate(week.endDate)}`;
+      setText('cd-week-badge', `${week.label}: ${dateRangeStr}`);
+      setText('cd-progress-text', lang === 'en' ? `${elapsedPct.toFixed(0)}% of week elapsed` : `সপ্তাহের ${elapsedPct.toFixed(0)}% অতিক্রান্ত`);
+      setText('cd-end-text', lang === 'en' ? `Cutoff: ${formatShortDate(week.endDate)}, 7:30 AM (next day)` : `শেষ সময়: ${formatShortDate(week.endDate)}, সকাল ৭:৩০ (পরদিন)`);
+
+      const summary = computeWeekSummary(week);
+      const remaining = Math.max(0, summary.empCount - summary.achievedCount);
+      setText('cd-achieved-pill', `${summary.achievedCount} / ${summary.empCount} Achieved`);
+      setText('cd-remaining-pill', `Targets remaining: ${remaining}`);
+    }
+
+    function renderLanguageUI() {
+      const langLabel = document.getElementById('lang-label');
+      if (langLabel) langLabel.textContent = lang === 'en' ? 'বাংলা' : 'English';
+
+      const map = lang === 'en' ? {
+        'portal-badge': 'Sales & Bonus Portal',
+        'header-subtitle': 'Weekly Sales Target & Bonus Management',
+        'sync-btn-label': 'Sync',
+        'cloud-btn-label': 'Cloud Sync',
+        'access-links-label': 'Access Links',
+        'rules-btn-label': 'Rules & Bonus',
+        'employees-btn-label': 'Employees',
+        'export-csv-label': 'Export CSV',
+        'cal-selector-label': 'Calendar Selector',
+        'new-week-label': 'New Week',
+        'cal-heading': 'Year, Month & Week Calendar Navigator',
+        'cal-sub': 'Pick any year, month, and week or start a new week while keeping past records.',
+        'jump-today-label': 'Current Week (Dec 2026)',
+        'cal-year-label': 'Year',
+        'cal-month-label': 'Month',
+        'cal-week-label': 'Weeks / Summary',
+        'cal-click-hint': 'Click any day or week to open that week sheet.',
+        'autosave-badge-text': 'Saving to Browser & Supabase',
+        'edit-dates-label': 'Edit Dates',
+        'zero-out-label': 'Zero Out',
+        'cd-heading': 'Time Remaining This Week',
+        'cd-pill-label': 'Countdown to weekly cutoff',
+        'kpi-leads-title': 'Total Leads',
+        'kpi-leads-unit': 'leads',
+        'kpi-avg-leads-label': 'Avg Leads / Staff:',
+        'kpi-sales-title': 'Actual vs Target',
+        'kpi-sales-target-suffix': 'target',
+        'kpi-achieved-title': 'Targets Achieved',
+        'kpi-qual-rate-label': 'Qualification Rate:',
+        'kpi-bonus-title': 'Total Bonus Payout',
+        'weekly-table-title': 'Employee Performance & Bonus Sheet',
+        'weekly-chart-title': 'Target vs Actual Sales by Employee',
+        'weekly-chart-sub': 'Comparison of total target against actual TU and Others sales',
+        'rules-card-title': 'Bonus & Substitution Rules',
+        'lb-title': 'Weekly Leaderboard',
+        'monthly-emp-title': 'Monthly Summary by Employee',
+        'monthly-wk-title': 'Week-by-Week Breakdown',
+        'monthly-chart-title': 'Monthly Bonus Comparison'
+      } : {
+        'portal-badge': 'সেলস ও বোনাস পোর্টাল',
+        'header-subtitle': 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট',
+        'sync-btn-label': 'সিংক',
+        'cloud-btn-label': 'ক্লাউড সিংক',
+        'access-links-label': 'অ্যাক্সেস লিংক',
+        'rules-btn-label': 'রুলস ও বোনাস',
+        'employees-btn-label': 'কর্মীগণ',
+        'export-csv-label': 'CSV এক্সপোর্ট',
+        'cal-selector-label': 'ক্যালেন্ডার সিলেক্টর',
+        'new-week-label': 'নতুন সপ্তাহ',
+        'cal-heading': 'বছর, মাস ও সপ্তাহ ক্যালেন্ডার নেভিগেটর',
+        'cal-sub': 'যেকোনো বছর, মাস ও সপ্তাহ বেছে নিন অথবা পুরনো ডাটা ঠিক রেখে নতুন সপ্তাহ শুরু করুন।',
+        'jump-today-label': 'বর্তমান সপ্তাহ (Dec 2026)',
+        'cal-year-label': 'বছর',
+        'cal-month-label': 'মাস',
+        'cal-week-label': 'নির্বাচিত মাসের সপ্তাহ / সামারি',
+        'cal-click-hint': 'যেকোনো দিন বা সপ্তাহে ক্লিক করে সেই সপ্তাহের শিট দেখুন।',
+        'autosave-badge-text': 'ব্রাউজার ও Supabase-এ সেভ হচ্ছে',
+        'edit-dates-label': 'তারিখ এডিট',
+        'zero-out-label': 'জিরো আউট',
+        'cd-heading': 'সপ্তাহ শেষ হতে বাকি',
+        'cd-pill-label': 'চলতি সপ্তাহ শেষ হতে বাকি সময়',
+        'kpi-leads-title': 'মোট লিডস',
+        'kpi-leads-unit': 'মোট লিড',
+        'kpi-avg-leads-label': 'গড় লিড / কর্মী:',
+        'kpi-sales-title': 'একচুয়াল বনাম টার্গেট',
+        'kpi-sales-target-suffix': 'টার্গেট',
+        'kpi-achieved-title': 'টার্গেট অর্জন',
+        'kpi-qual-rate-label': 'অর্জনের হার:',
+        'kpi-bonus-title': 'মোট বোনাস পেআউট',
+        'weekly-table-title': 'কর্মীদের পারফরম্যান্স ও বোনাস শিট',
+        'weekly-chart-title': 'কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস',
+        'weekly-chart-sub': 'মোট টার্গেটের সাথে একচুয়াল TU এবং Others সেলসের তুলনা',
+        'rules-card-title': 'বোনাস ও সমন্বয় নিয়মাবলি',
+        'lb-title': 'Weekly Leaderboard',
+        'monthly-emp-title': 'কর্মীভিত্তিক মাসিক সামারি',
+        'monthly-wk-title': 'সপ্তাহভিত্তিক অগ্রগতি (Week-by-Week)',
+        'monthly-chart-title': 'মাসিক বোনাস ও সেলস তুলনা'
+      };
+
+      Object.entries(map).forEach(([id, text]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      });
     }
 
     function approveEmployeeBonus(empId) {
@@ -1540,6 +1644,7 @@
         rules: { ...DEFAULT_RULES },
         employees,
         weeks,
+        notice: { ...DEFAULT_NOTICE },
         updatedAt: new Date().toISOString()
       };
     }
@@ -1958,26 +2063,112 @@
       }
     }
 
-    function renderLanguageUI() {
-      const isEn = lang === 'en';
-      const setText = (id, txt) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = txt;
+    // ==================== OFFICE NOTICE BOARD ====================
+    function getNoticeObj() {
+      if (!state.notice || typeof state.notice !== 'object') {
+        state.notice = { ...DEFAULT_NOTICE };
+      }
+      return state.notice;
+    }
+
+    function openNoticeModal() {
+      if (isViewOnly) return;
+      const n = getNoticeObj();
+      document.getElementById('notice-type-select').value = n.type || 'urgent';
+      document.getElementById('notice-message-input').value = n.message || '';
+      document.getElementById('notice-published-checkbox').checked = Boolean(n.published);
+      openModal('notice-modal');
+    }
+
+    function saveNoticeModal() {
+      if (isViewOnly) return;
+      const msg = document.getElementById('notice-message-input').value.trim();
+      const type = document.getElementById('notice-type-select').value || 'urgent';
+      const published = document.getElementById('notice-published-checkbox').checked;
+      state.notice = {
+        message: msg,
+        type,
+        published,
+        updatedAt: new Date().toISOString()
       };
-      setText('lang-label', isEn ? 'বাংলা' : 'English');
-      setText('portal-badge', isEn ? 'Sales & Bonus Portal' : 'সেলস ও বোনাস পোর্টাল');
-      setText('header-subtitle', isEn ? 'Weekly Sales Target & Bonus Management' : 'সাপ্তাহিক সেলস টার্গেট ও বোনাস ম্যানেজমেন্ট');
-      setText('sync-btn-label', isEn ? 'Sync' : 'সিংক');
-      setText('cloud-btn-label', isEn ? 'Cloud Sync' : 'ক্লাউড সিংক');
-      setText('access-links-label', isEn ? 'Access Links' : 'অ্যাক্সেস লিংক');
-      setText('rules-btn-label', isEn ? 'Rules & Bonus' : 'রুলস ও বোনাস');
-      setText('employees-btn-label', isEn ? 'Employees' : 'কর্মীগণ');
-      setText('export-csv-label', isEn ? 'Export CSV' : 'CSV এক্সপোর্ট');
-      setText('cal-selector-label', isEn ? 'Calendar Selector' : 'ক্যালেন্ডার সিলেক্টর');
-      setText('new-week-label', isEn ? 'New Week' : 'নতুন সপ্তাহ');
-      setText('weekly-table-title', isEn ? 'Employee Performance & Bonus Sheet' : 'কর্মীদের পারফরম্যান্স ও বোনাস শিট');
-      setText('weekly-chart-title', isEn ? 'Target vs Actual Sales by Employee' : 'কর্মীভিত্তিক টার্গেট বনাম একচুয়াল সেলস');
-      setText('rules-card-title', isEn ? 'Bonus & Substitution Rules' : 'বোনাস ও সমন্বয় নিয়মাবলি');
+      closeModal('notice-modal');
+      persistState(true);
+      renderOfficeNotice();
+      showToast(published ? 'Notice published & synced' : 'Notice saved as draft (Unpublished)', 'success');
+    }
+
+    function toggleNoticePublish() {
+      if (isViewOnly) return;
+      const n = getNoticeObj();
+      n.published = !n.published;
+      n.updatedAt = new Date().toISOString();
+      persistState(true);
+      renderOfficeNotice();
+      showToast(n.published ? 'Notice Published (Visible to all)' : 'Notice Unpublished (Hidden from viewers)', 'info');
+    }
+
+    function renderOfficeNotice() {
+      const box = document.getElementById('office-notice-section');
+      if (!box || !state) return;
+      const n = getNoticeObj();
+      const hasMsg = Boolean((n.message || '').trim());
+
+      // In View-Only mode, hide completely when unpublished or empty
+      if (isViewOnly && (!n.published || !hasMsg)) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+
+      const themes = {
+        urgent: { wrap: 'bg-amber-50 border-amber-300', badge: 'bg-amber-200/80 text-amber-900', label: 'URGENT NOTICE', icon: 'fa-bullhorn text-amber-600' },
+        info: { wrap: 'bg-sky-50 border-sky-300', badge: 'bg-sky-200/80 text-sky-900', label: 'OFFICE INFO', icon: 'fa-circle-info text-sky-600' },
+        alert: { wrap: 'bg-rose-50 border-rose-300', badge: 'bg-rose-200/80 text-rose-900', label: 'DEADLINE ALERT', icon: 'fa-triangle-exclamation text-rose-600' },
+        success: { wrap: 'bg-emerald-50 border-emerald-300', badge: 'bg-emerald-200/80 text-emerald-900', label: 'ANNOUNCEMENT', icon: 'fa-circle-check text-emerald-600' }
+      };
+      const t = themes[n.type] || themes.urgent;
+      const timeLabel = n.updatedAt
+        ? new Date(n.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+        : '';
+
+      const adminControls = !isViewOnly ? `
+        <div class="flex flex-wrap items-center gap-2 shrink-0 sm:border-l sm:border-slate-300/60 sm:pl-4">
+          <button onclick="toggleNoticePublish()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            n.published
+              ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+              : 'bg-slate-200 hover:bg-slate-300 text-slate-700 border-slate-300'
+          }">
+            <i class="fa-solid ${n.published ? 'fa-eye' : 'fa-eye-slash'}"></i>
+            <span>${n.published ? 'Published' : 'Unpublished'}</span>
+          </button>
+          <button onclick="openNoticeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-300 transition cursor-pointer">
+            <i class="fa-regular fa-pen-to-square text-amber-600"></i>
+            <span>Edit Notice</span>
+          </button>
+        </div>
+      ` : '';
+
+      box.innerHTML = `
+        <div class="rounded-2xl border ${t.wrap} px-4 sm:px-5 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <i class="fa-solid ${t.icon}"></i>
+              <span class="text-xs font-extrabold tracking-wide text-slate-900 uppercase">Office Notice</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.badge}">${t.label}</span>
+              ${!isViewOnly ? (n.published
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-circle text-[7px] mr-1"></i>LIVE</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">DRAFT (Hidden from viewers)</span>`) : ''}
+              ${timeLabel ? `<span class="text-[11px] text-slate-500">Updated: ${timeLabel}</span>` : ''}
+            </div>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">
+              ${hasMsg ? escapeHtml(n.message) : '<span class="text-slate-400 italic">No notice text yet. Click Edit Notice to add one.</span>'}
+            </p>
+          </div>
+          ${adminControls}
+        </div>
+      `;
     }
 
     function renderWeekTabs() {
@@ -2497,6 +2688,7 @@
     function renderAll() {
       if (!state) return;
       renderRoleUI();
+      renderOfficeNotice();
       renderLanguageUI();
       renderWeekTabs();
       renderCalendarPanel();
