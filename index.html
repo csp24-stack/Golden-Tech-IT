@@ -568,14 +568,14 @@
       </div>
 
       <!-- Weekly Leaderboard (Ranking by Target Achievement %) -->
-      <section id="weekly-leaderboard-section" class="rounded-3xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white border border-amber-500/25 shadow-xl p-5 sm:p-8 overflow-hidden">
+      <section id="weekly-leaderboard-section" class="rounded-3xl bg-gradient-to-br from-amber-50 via-[#fffdf7] to-amber-100/70 text-slate-900 border border-amber-300/80 shadow-md p-5 sm:p-8 overflow-hidden relative">
         <div class="text-center mb-8">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
-            <i class="fa-solid fa-ranking-star"></i>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-amber-300 text-amber-800 text-xs font-semibold mb-2 shadow-2xs">
+            <i class="fa-solid fa-ranking-star text-amber-600"></i>
             <span id="lb-badge-text">টার্গেট অর্জনের ভিত্তিতে র‍্যাংকিং</span>
           </div>
-          <h3 id="lb-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Weekly Leaderboard</h3>
-          <p id="lb-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1">সর্বোচ্চ টার্গেট পূরণের হার (%), মোট সেলস ও বোনাস অনুযায়ী শীর্ষ পারফর্মার</p>
+          <h3 id="lb-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Weekly Leaderboard</h3>
+          <p id="lb-subtitle" class="text-xs sm:text-sm text-slate-600 mt-1">সর্বোচ্চ টার্গেট পূরণের হার (%), মোট সেলস ও বোনাস অনুযায়ী শীর্ষ পারফর্মার</p>
         </div>
 
         <!-- Top 3 Podium (#2 | #1 | #3) -->
@@ -1159,6 +1159,24 @@
       showToast('টার্গেট অনুমোদন করা হয়েছে', 'success');
     }
 
+    function unapproveEmployeeBonus(empId) {
+      if (isViewOnly) return;
+      const week = state.weeks.find(w => w.id === activeTabId);
+      if (!week) return;
+      if (!week.entries) week.entries = {};
+      const cur = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
+      week.entries[empId] = {
+        ...cur,
+        approved: false,
+        approvedAt: '',
+        delivered: false,
+        deliveredAt: ''
+      };
+      persistState(true);
+      renderWeeklyView();
+      showToast('অনুমোদন বাতিল (Unapproved) করা হয়েছে', 'info');
+    }
+
     function deliverEmployeeBonus(empId) {
       if (isViewOnly) return;
       const week = state.weeks.find(w => w.id === activeTabId);
@@ -1175,6 +1193,22 @@
       persistState(true);
       renderWeeklyView();
       showToast('বোনাস পরিশোধিত (Delivered) হিসেবে চিহ্নিত হয়েছে', 'success');
+    }
+
+    function undeliverEmployeeBonus(empId) {
+      if (isViewOnly) return;
+      const week = state.weeks.find(w => w.id === activeTabId);
+      if (!week) return;
+      if (!week.entries) week.entries = {};
+      const cur = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0 };
+      week.entries[empId] = {
+        ...cur,
+        delivered: false,
+        deliveredAt: ''
+      };
+      persistState(true);
+      renderWeeklyView();
+      showToast('ডেলিভারি বাতিল (Unpaid) করা হয়েছে', 'info');
     }
 
     function bulkApproveAllAchieved() {
@@ -2060,32 +2094,36 @@
         const item = ranked[idx];
         if (!item) return `<div></div>`;
         const rank = idx + 1;
-        const heightCls = rank === 1 ? 'h-36 bg-gradient-to-t from-amber-600/30 to-amber-400/20 border-amber-400/60' : rank === 2 ? 'h-28 bg-slate-800/80 border-slate-600' : 'h-24 bg-slate-800/60 border-amber-700/50';
-        const iconCls = rank === 1 ? 'fa-crown text-amber-400 text-2xl' : 'fa-trophy text-slate-300 text-lg';
+        const heightCls = rank === 1
+          ? 'h-36 bg-gradient-to-t from-amber-300/90 via-amber-100 to-white border-amber-400 shadow-md'
+          : rank === 2
+            ? 'h-28 bg-gradient-to-t from-slate-200/80 via-slate-50 to-white border-slate-300'
+            : 'h-24 bg-gradient-to-t from-orange-200/75 via-amber-50 to-white border-amber-300';
+        const iconCls = rank === 1 ? 'fa-crown text-amber-500 text-2xl' : 'fa-trophy text-slate-500 text-lg';
         return `<div class="flex flex-col items-center">
           <i class="fa-solid ${iconCls} mb-2"></i>
-          <div class="text-xs sm:text-sm font-bold text-white truncate max-w-full">${escapeHtml(item.emp.name)}</div>
-          <div class="text-[11px] text-amber-300 font-semibold tabular-nums mb-2">${item.achievementPct.toFixed(1)}%</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-full">${escapeHtml(item.emp.name)}</div>
+          <div class="text-[11px] text-amber-700 font-semibold tabular-nums mb-2">${item.achievementPct.toFixed(1)}%</div>
           <div class="w-full ${heightCls} rounded-t-2xl border flex flex-col items-center justify-center">
-            <span class="text-lg sm:text-2xl font-extrabold text-white">#${rank}</span>
-            <span class="text-[11px] text-slate-300 tabular-nums">${item.totalBonus.toLocaleString()} BDT</span>
+            <span class="text-lg sm:text-2xl font-extrabold text-slate-900">#${rank}</span>
+            <span class="text-[11px] text-slate-600 font-semibold tabular-nums">${item.totalBonus.toLocaleString()} BDT</span>
           </div>
         </div>`;
       }).join('');
 
       listEl.innerHTML = ranked.map((item, i) => `
-        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs sm:text-sm">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white/95 border ${i === 0 ? 'border-amber-400 shadow-xs' : 'border-amber-200/80'} hover:border-amber-400 transition text-xs sm:text-sm">
           <div class="flex items-center gap-3 min-w-0">
-            <span class="w-7 h-7 rounded-lg bg-slate-800 text-amber-300 font-bold flex items-center justify-center shrink-0">#${i + 1}</span>
+            <span class="w-7 h-7 rounded-lg ${i === 0 ? 'bg-amber-400 text-slate-950 border border-amber-500' : 'bg-amber-50 text-amber-900 border border-amber-200'} font-bold flex items-center justify-center shrink-0">#${i + 1}</span>
             <div class="truncate">
-              <span class="font-bold text-white">${escapeHtml(item.emp.name)}</span>
-              <span class="text-slate-400 text-xs ml-1">(${escapeHtml(item.emp.code || '')})</span>
+              <span class="font-bold text-slate-900">${escapeHtml(item.emp.name)}</span>
+              <span class="text-slate-500 text-xs ml-1">(${escapeHtml(item.emp.code || '')})</span>
             </div>
           </div>
           <div class="flex items-center gap-4 shrink-0 tabular-nums">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${item.qualified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${item.achievementPct.toFixed(1)}%</span>
-            <span class="text-slate-300 hidden sm:inline">Actual ${item.totalActual.toFixed(1)}</span>
-            <span class="font-bold text-amber-300">${item.totalBonus.toLocaleString()} BDT</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${item.qualified ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-700 border border-rose-200'}">${item.achievementPct.toFixed(1)}%</span>
+            <span class="text-slate-600 hidden sm:inline">Actual ${item.totalActual.toFixed(1)}</span>
+            <span class="font-bold text-amber-800">${item.totalBonus.toLocaleString()} BDT</span>
           </div>
         </div>
       `).join('');
@@ -2253,10 +2291,10 @@
                    : `<div class="pt-3 border-t border-slate-800 flex items-center gap-2">
                         ${!r.approved
                           ? `<button onclick="approveEmployeeBonus('${r.emp.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer"><i class="fa-solid fa-check"></i> Approve</button>`
-                          : `<span class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-800 text-emerald-300 text-xs font-semibold border border-slate-700"><i class="fa-solid fa-check-double"></i> Approved</span>`}
+                          : `<button onclick="unapproveEmployeeBonus('${r.emp.id}')" title="Click to Unapprove" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/80 text-emerald-300 hover:text-rose-200 text-xs font-semibold border border-slate-700 hover:border-rose-700 transition cursor-pointer"><i class="fa-solid fa-rotate-left"></i> Unapprove</button>`}
                         ${!r.delivered
                           ? `<button onclick="deliverEmployeeBonus('${r.emp.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer"><i class="fa-solid fa-money-check-dollar"></i> Deliver / Paid</button>`
-                          : `<span class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30"><i class="fa-solid fa-circle-check"></i> Paid</span>`}
+                          : `<button onclick="undeliverEmployeeBonus('${r.emp.id}')" title="Click to mark as Unpaid" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-rose-950/80 text-emerald-300 hover:text-rose-200 text-xs font-bold border border-emerald-400/30 hover:border-rose-700 transition cursor-pointer"><i class="fa-solid fa-rotate-left"></i> Unpaid</button>`}
                       </div>`;
 
                  return `
