@@ -312,6 +312,85 @@
       </div>
     </div>
 
+    <!-- Weekly Countdown Timer Card -->
+    <section id="weekly-countdown-card" class="rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white border border-amber-500/35 shadow-xl p-5 sm:p-6 overflow-hidden relative">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <!-- Left: Title + Live Countdown + Progress Bar -->
+        <div class="flex-1 space-y-4">
+          <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                <i class="fa-regular fa-clock text-lg"></i>
+              </div>
+              <div>
+                <h3 id="cd-heading" class="text-base sm:text-lg font-bold text-white leading-tight">সপ্তাহ শেষ হতে বাকি</h3>
+                <p id="cd-subheading" class="text-xs text-slate-400 mt-0.5">Time Remaining This Week</p>
+              </div>
+            </div>
+            <span id="cd-week-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tabular-nums">
+              <i class="fa-regular fa-calendar"></i>
+              <span>Dec Week 2: 13 Dec 2026 - 19 Dec 2026</span>
+            </span>
+          </div>
+
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] font-semibold text-amber-200">
+            <span id="cd-pill-label">চলতি সপ্তাহ শেষ হতে বাকি সময়</span>
+          </div>
+
+          <!-- Digits Grid -->
+          <div class="flex flex-wrap items-center gap-3 sm:gap-5 tabular-nums">
+            <div class="text-center min-w-[60px]">
+              <div id="cd-days" class="text-3xl sm:text-4xl font-extrabold text-amber-300 drop-shadow">0</div>
+              <div class="text-[11px] text-amber-200/80 mt-0.5" id="cd-days-label">দিন (Days)</div>
+            </div>
+            <span class="text-2xl sm:text-3xl font-bold text-slate-500 -mt-4">:</span>
+            <div class="text-center min-w-[60px]">
+              <div id="cd-hours" class="text-3xl sm:text-4xl font-extrabold text-amber-300 drop-shadow">00</div>
+              <div class="text-[11px] text-amber-200/80 mt-0.5" id="cd-hours-label">ঘণ্টা (Hours)</div>
+            </div>
+            <span class="text-2xl sm:text-3xl font-bold text-slate-500 -mt-4">:</span>
+            <div class="text-center min-w-[60px]">
+              <div id="cd-mins" class="text-3xl sm:text-4xl font-extrabold text-amber-300 drop-shadow">00</div>
+              <div class="text-[11px] text-amber-200/80 mt-0.5" id="cd-mins-label">মিনিট (Minutes)</div>
+            </div>
+            <span class="text-2xl sm:text-3xl font-bold text-slate-500 -mt-4">:</span>
+            <div class="text-center min-w-[60px]">
+              <div id="cd-secs" class="text-3xl sm:text-4xl font-extrabold text-amber-300 drop-shadow">00</div>
+              <div class="text-[11px] text-amber-200/80 mt-0.5" id="cd-secs-label">সেকেন্ড (Seconds)</div>
+            </div>
+          </div>
+
+          <!-- Elapsed Progress Bar -->
+          <div class="space-y-1.5 pt-1">
+            <div class="w-full h-2.5 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
+              <div id="cd-progress-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
+              <span id="cd-progress-text">সপ্তাহের 0% অতিক্রান্ত</span>
+              <span id="cd-end-text">শেষ সময়: 19 Dec 2026, রাত ১১:৫৯</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Urgency Callout & Target Pills -->
+        <div class="lg:w-72 shrink-0 flex flex-col justify-center gap-3 lg:border-l lg:border-slate-800 lg:pl-6">
+          <div id="cd-urgency-box" class="rounded-2xl bg-amber-500/10 border border-amber-400/35 p-4 space-y-1.5">
+            <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span id="cd-urgency-title">টার্গেট পূরণের শেষ মুহূর্ত!</span>
+            </div>
+            <p id="cd-urgency-desc" class="text-xs text-amber-100/85 leading-relaxed">
+              সপ্তাহের শেষ দিন রাত ১১:৫৯ মিনিটে টার্গেট হিসাব সম্পন্ন হবে।
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap tabular-nums">
+            <span id="cd-achieved-pill" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">0 / 0 Achieved</span>
+            <span id="cd-remaining-pill" class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-semibold">Targets remaining: 0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <!-- KPI 1: Total Leads Assigned -->
@@ -847,6 +926,80 @@
 
     let salesChartObj = null;
     let monthlyChartObj = null;
+    let countdownIntervalId = null;
+
+    // ==================== WEEKLY COUNTDOWN TIMER ====================
+    function updateWeeklyCountdown() {
+      const card = document.getElementById('weekly-countdown-card');
+      if (!card || !state) return;
+
+      const isMonthly = String(activeTabId || '').startsWith('monthly_');
+      card.classList.toggle('hidden', isMonthly);
+      if (isMonthly) return;
+
+      const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
+      if (!week || !week.startDate || !week.endDate) return;
+
+      const [sy, sm, sd] = week.startDate.split('-').map(Number);
+      const [ey, em, ed] = week.endDate.split('-').map(Number);
+      const startMs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
+      const endMs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
+      const nowMs = Date.now();
+
+      const totalMs = Math.max(1, endMs - startMs);
+      const remainingMs = Math.max(0, endMs - nowMs);
+      const elapsedPct = Math.max(0, Math.min(100, Math.round(((nowMs - startMs) / totalMs) * 100)));
+
+      const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((remainingMs / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((remainingMs / (1000 * 60)) % 60);
+      const secs = Math.floor((remainingMs / 1000) % 60);
+
+      const isEn = lang === 'en';
+      document.getElementById('cd-heading').textContent = isEn ? 'Time Remaining This Week' : 'সপ্তাহ শেষ হতে বাকি';
+      document.getElementById('cd-subheading').textContent = isEn ? `Countdown for ${week.label}` : `Time Remaining — ${week.label}`;
+      document.getElementById('cd-pill-label').textContent = isEn ? 'Remaining time until week closes' : 'চলতি সপ্তাহ শেষ হতে বাকি সময়';
+      document.getElementById('cd-week-badge').innerHTML = `<i class="fa-regular fa-calendar"></i><span>${escapeHtml(week.label)}: ${formatShortDate(week.startDate)} - ${formatShortDate(week.endDate)}</span>`;
+
+      document.getElementById('cd-days').textContent = String(days);
+      document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+
+      document.getElementById('cd-progress-bar').style.width = `${elapsedPct}%`;
+      document.getElementById('cd-progress-text').textContent = isEn
+        ? `${elapsedPct}% of the week elapsed`
+        : `সপ্তাহের ${elapsedPct}% অতিক্রান্ত`;
+      document.getElementById('cd-end-text').textContent = isEn
+        ? `Ends: ${formatShortDate(week.endDate)}, 11:59 PM`
+        : `শেষ সময়: ${formatShortDate(week.endDate)}, রাত ১১:৫৯`;
+
+      const summary = computeWeekSummary(week);
+      const remainingTargets = Math.max(0, summary.empCount - summary.achievedCount);
+      document.getElementById('cd-achieved-pill').textContent = `${summary.achievedCount} / ${summary.empCount} Achieved`;
+      document.getElementById('cd-remaining-pill').textContent = isEn
+        ? `Targets remaining: ${remainingTargets}`
+        : `Targets remaining: ${remainingTargets}`;
+
+      const urgencyTitle = document.getElementById('cd-urgency-title');
+      const urgencyDesc = document.getElementById('cd-urgency-desc');
+      if (remainingMs <= 0) {
+        urgencyTitle.textContent = isEn ? 'This week has ended!' : 'এই সপ্তাহটি শেষ হয়েছে!';
+        urgencyDesc.textContent = isEn
+          ? 'The week closing time has passed. Review final results above.'
+          : 'সপ্তাহের শেষ সময় অতিক্রান্ত হয়েছে। নিচে চূড়ান্ত ফলাফল দেখুন।';
+      } else if (days === 0) {
+        urgencyTitle.textContent = isEn ? 'Final hours to hit target!' : 'টার্গেট পূরণের শেষ মুহূর্ত!';
+        urgencyDesc.textContent = isEn
+          ? 'This week closes tonight at 11:59 PM.'
+          : 'আজ রাত ১১:৫৯ মিনিটে সপ্তাহ শেষ হবে।';
+      } else {
+        urgencyTitle.textContent = isEn ? 'Week is in progress' : 'সপ্তাহ চলমান রয়েছে';
+        urgencyDesc.textContent = isEn
+          ? `${days} day(s) left before the week closes at 11:59 PM.`
+          : `সপ্তাহ শেষ হতে আরও ${days} দিন বাকি (রাত ১১:৫৯ পর্যন্ত)।`;
+      }
+    }
 
     // ==================== DATE & CALENDAR UTILITIES ====================
     function toISO(d) {
@@ -1280,6 +1433,8 @@
       if (!supabaseUrl || !supabaseAnonKey || isCloudSyncing) return;
       isCloudSyncing = true;
       updateCloudStatusPill('syncing', 'Saving...');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
       try {
         const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?on_conflict=id`;
         const res = await fetch(endpoint, {
@@ -1292,7 +1447,8 @@
             id: supabaseRowId,
             payload: state,
             updated_at: new Date().toISOString()
-          })
+          }),
+          signal: controller.signal
         });
         if (!res.ok) {
           const text = await res.text();
@@ -1300,11 +1456,90 @@
         }
         updateCloudStatusPill('ok', 'Supabase Live');
       } catch (err) {
-        console.error('Supabase save error:', err);
-        updateCloudStatusPill('error', 'Sync Error');
-        showToast(`Supabase save error: ${err.message}`, 'error');
+        const isNetworkBlock = err?.name === 'AbortError' || /failed to fetch/i.test(err?.message || '');
+        updateCloudStatusPill('error', isNetworkBlock ? 'Offline / Blocked' : 'Sync Error');
+        if (!isNetworkBlock) {
+          console.warn('Supabase save error:', err);
+          showToast(`Supabase save error: ${err.message}`, 'error');
+        }
       } finally {
+        clearTimeout(timeoutId);
         isCloudSyncing = false;
+      }
+    }
+
+    async function pullStateFromCloud(showFeedback = false) {
+      if (!supabaseUrl || !supabaseAnonKey) return;
+      if (showFeedback) updateCloudStatusPill('syncing', 'Syncing...');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      try {
+        const endpoint = `${supabaseUrl}/rest/v1/${encodeURIComponent(supabaseTable)}?id=eq.${encodeURIComponent(supabaseRowId)}&select=payload,updated_at`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: getSupabaseHeaders(),
+          signal: controller.signal
+        });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+          const cloudState = rows[0].payload;
+          const cloudTime = Date.parse(rows[0].updated_at || cloudState.updatedAt || 0) || 0;
+          const localTime = Date.parse(state?.updatedAt || 0) || 0;
+
+          if (Array.isArray(cloudState.employees) && Array.isArray(cloudState.weeks) && cloudState.weeks.length > 0) {
+            if (!showFeedback && localTime > cloudTime + 3000) {
+              updateCloudStatusPill('ok', 'Supabase Live');
+              return;
+            }
+            const hasAnyWeekData = cloudState.weeks.some(w =>
+              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
+            );
+            const localHasData = state && Array.isArray(state.weeks) && state.weeks.some(w =>
+              Object.values(w.entries || {}).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0)
+            );
+            if (hasAnyWeekData || !localHasData) {
+              const normalizedWeeks = cloudState.weeks.map(w => {
+                const cleanEntries = {};
+                cloudState.employees.forEach(emp => {
+                  const e = (w.entries && w.entries[emp.id]) || { leads: 0, actualTu: 0, actualOthers: 0 };
+                  cleanEntries[emp.id] = {
+                    leads: Number(e.leads) || 0,
+                    actualTu: Number(e.actualTu) || 0,
+                    actualOthers: Number(e.actualOthers) || 0
+                  };
+                });
+                return { ...w, entries: cleanEntries };
+              });
+              state = {
+                ...cloudState,
+                employees: cloudState.employees.map(e => ({ ...e })),
+                weeks: normalizedWeeks
+              };
+              ensureMonthExists(calYear, calMonth);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              renderAll();
+            } else if (!isViewOnly) {
+              pushStateToCloud();
+            }
+          }
+        } else if (!isViewOnly && state) {
+          // Seed empty Supabase table once so View Only users also see data
+          await pushStateToCloud();
+        }
+        updateCloudStatusPill('ok', 'Supabase Live');
+        if (showFeedback) showToast('ক্লাউড ডাটা সিংক হয়েছে', 'success');
+      } catch (err) {
+        const isNetworkBlock = err?.name === 'AbortError' || /failed to fetch/i.test(err?.message || '');
+        updateCloudStatusPill('error', isNetworkBlock ? 'Offline / Blocked' : 'Offline');
+        if (showFeedback) {
+          showToast(isNetworkBlock ? 'ক্লাউড সংযোগ পাওয়া যায়নি; লোকাল ডাটা ব্যবহৃত হচ্ছে' : `Sync failed: ${err.message}`, 'error');
+        }
+      } finally {
+        clearTimeout(timeoutId);
       }
     }
 
@@ -2019,6 +2254,7 @@
       } else {
         renderWeeklyView();
       }
+      updateWeeklyCountdown();
     }
 
     // ==================== EXPORT, SHARE, CLOUD MODAL & RESET ====================
@@ -2142,6 +2378,10 @@
       }
 
       renderAll();
+
+      // Start live 1-second countdown ticker
+      if (countdownIntervalId) clearInterval(countdownIntervalId);
+      countdownIntervalId = setInterval(updateWeeklyCountdown, 1000);
 
       // Sync with Supabase on load & poll every 20s for live updates
       await pullStateFromCloud(false);
