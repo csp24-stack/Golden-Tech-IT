@@ -940,10 +940,9 @@
       const week = state.weeks.find(w => w.id === activeTabId) || getOngoingWeek();
       if (!week || !week.startDate || !week.endDate) return;
 
-      const [sy, sm, sd] = week.startDate.split('-').map(Number);
-      const [ey, em, ed] = week.endDate.split('-').map(Number);
-      const startMs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
-      const endMs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
+      // Use fixed Bangladesh Standard Time (+06:00) so every user sees the exact same countdown
+      const startMs = new Date(`${week.startDate}T00:00:00+06:00`).getTime();
+      const endMs = new Date(`${week.endDate}T23:59:59.999+06:00`).getTime();
       const nowMs = Date.now();
 
       const totalMs = Math.max(1, endMs - startMs);
