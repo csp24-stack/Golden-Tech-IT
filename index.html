@@ -60,10 +60,11 @@
         </div>
       </div>
 
+      <!-- Single clean action group (duplicate Admin/Submit buttons removed) -->
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="toggleLanguage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
           <i class="fa-solid fa-language"></i>
-          <span id="lang-label">English</span>
+          <span id="lang-label">বাংলা</span>
         </button>
         <button type="button" onclick="toggleRoleMode()" id="role-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
           <i id="role-icon" class="fa-solid fa-shield-halved"></i>
@@ -73,21 +74,13 @@
           <i class="fa-solid fa-paper-plane"></i>
           <span id="header-submit-report-label">Submit Report</span>
         </button>
-        <button type="button" onclick="toggleRoleMode()" id="role-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
-          <i id="role-icon" class="fa-solid fa-shield-halved"></i>
-          <span id="role-label">Admin Mode</span>
-        </button>
-        <button type="button" onclick="navigateToPage('submit-report')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
-          <i class="fa-solid fa-paper-plane"></i>
-          <span>Submit Report</span>
-        </button>
         <button type="button" onclick="manualSyncCloud(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 text-xs font-medium border border-sky-500/30 cursor-pointer">
           <i class="fa-solid fa-rotate"></i>
-          <span class="hidden sm:inline">Sync</span>
+          <span id="header-sync-label" class="hidden sm:inline">Sync</span>
         </button>
         <button type="button" onclick="exportCurrentCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer">
           <i class="fa-solid fa-file-csv"></i>
-          <span class="hidden sm:inline">Export CSV</span>
+          <span id="header-csv-label" class="hidden sm:inline">Export CSV</span>
         </button>
         <button type="button" onclick="openResetConfirm()" title="Reset to Defaults" class="admin-only inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-rose-950/70 text-rose-300 text-xs font-medium border border-slate-700 cursor-pointer">
           <i class="fa-solid fa-rotate-left"></i>
@@ -102,11 +95,11 @@
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" onclick="navigateToPage('calendar')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer">
             <i class="fa-solid fa-calendar-days"></i>
-            <span>Calendar Selector</span>
+            <span id="bar-calendar-label">Calendar Selector</span>
           </button>
           <button type="button" onclick="addNewWeekCycle()" class="admin-only inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-400 hover:bg-slate-800 cursor-pointer">
             <i class="fa-solid fa-plus"></i>
-            <span>New Week</span>
+            <span id="bar-new-week-label">New Week</span>
           </button>
         </div>
       </div>
@@ -213,11 +206,19 @@
     <!-- Main Workspace (Full Width, Single Active Page Only) -->
     <main class="flex-1 min-w-0 w-full px-4 sm:px-6 py-6 space-y-6">
 
+      <!-- View-Only Banner (present so applyLanguageUI has a real target) -->
+      <div id="view-only-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-950">
+        <div id="view-only-banner-text"></div>
+        <button type="button" onclick="navigateToPage('submit-report')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">
+          <span id="view-banner-btn-label">Open Submit Form</span>
+        </button>
+      </div>
+
       <!-- Page Header & Breadcrumb -->
       <div class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div class="flex items-center gap-2 text-sm">
           <button type="button" onclick="navigateToPage('dashboard')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer">
-            <i class="fa-solid fa-house text-amber-600 mr-1"></i>Home
+            <i class="fa-solid fa-house text-amber-600 mr-1"></i><span id="breadcrumb-home">Home</span>
           </button>
           <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
           <span id="page-title" class="font-extrabold text-slate-900">Dashboard</span>
@@ -231,47 +232,50 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-3">
-              <h2 class="text-base font-bold text-slate-900">Target vs Actual Overview</h2>
-              <button type="button" onclick="navigateToPage('weekly-targets')" class="text-xs font-bold text-amber-700 hover:underline cursor-pointer">Weekly Sheet &rarr;</button>
+              <h2 id="overview-title" class="text-base font-bold text-slate-900">Target vs Actual Overview</h2>
+              <button type="button" onclick="navigateToPage('weekly-targets')" class="text-xs font-bold text-amber-700 hover:underline cursor-pointer"><span id="overview-link">Weekly Sheet</span> &rarr;</button>
             </div>
             <div class="relative h-64"><canvas id="dashboardChart"></canvas></div>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-            <h2 class="text-base font-bold text-slate-900">Quick Pages</h2>
+            <h2 id="quick-pages-title" class="text-base font-bold text-slate-900">Quick Pages</h2>
             <button type="button" onclick="navigateToPage('submit-report')" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold text-left cursor-pointer">
-              <i class="fa-solid fa-paper-plane mr-2"></i>Submit Employee Report
+              <i class="fa-solid fa-paper-plane mr-2"></i><span id="quick-submit-label">Submit Employee Report</span>
             </button>
             <button type="button" onclick="navigateToPage('weekly-targets')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-left cursor-pointer">
-              <i class="fa-solid fa-table-list mr-2 text-amber-400"></i>Weekly Targets Sheet
+              <i class="fa-solid fa-table-list mr-2 text-amber-400"></i><span id="quick-weekly-label">Weekly Targets Sheet</span>
             </button>
             <button type="button" onclick="navigateToPage('monthly-summary')" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold text-left cursor-pointer">
-              <i class="fa-solid fa-layer-group mr-2 text-sky-600"></i>Monthly Summary
+              <i class="fa-solid fa-layer-group mr-2 text-sky-600"></i><span id="quick-monthly-label">Monthly Summary</span>
             </button>
             <button type="button" onclick="navigateToPage('approval-delivery')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold text-left cursor-pointer">
-              <i class="fa-solid fa-award mr-2 text-emerald-600"></i>Bonus Approval &amp; Delivery
+              <i class="fa-solid fa-award mr-2 text-emerald-600"></i><span id="quick-approval-label">Bonus Approval &amp; Delivery</span>
             </button>
           </div>
         </div>
         <section id="leaderboard-box" class="rounded-3xl bg-[#fffbe8] border border-amber-200/90 p-6 sm:p-8 shadow-sm"></section>
       </section>
 
-      <!-- PAGE 2: SUBMIT REPORT (Admin & View Only) -->
+      <!-- PAGE 2: SUBMIT REPORT -->
       <section id="page-submit-report" class="app-page hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Employee Report Submit Form</h2>
-              <p class="text-xs text-slate-500">View-Only এবং Admin উভয় মোড থেকেই কর্মীরা রিপোর্ট জমা দিতে পারবেন।</p>
+              <p class="text-xs text-slate-500">View-Only এবং Admin উভয় মোড থেকেই কর্মীরা রিপোর্ট জমা দিতে পারবেন। Admin Approve করলে Weekly Targets-এ অটো যুক্ত হবে।</p>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Open for Employees</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <input type="text" id="rep-name" placeholder="Employee Name / ID" class="lg:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <select id="rep-emp-select" class="lg:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white"></select>
+            <input type="text" id="rep-name" placeholder="Employee Name / ID (optional override)" class="lg:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
             <input type="number" id="rep-leads" min="0" placeholder="Leads" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold tabular-nums" />
             <input type="number" id="rep-tu" min="0" step="0.5" placeholder="Actual TU" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold tabular-nums" />
-            <input type="number" id="rep-others" min="0" step="0.5" placeholder="Actual Others" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold tabular-nums" />
           </div>
-          <textarea id="rep-notes" rows="3" placeholder="Notes / Remarks..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="number" id="rep-others" min="0" step="0.5" placeholder="Actual Others" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold tabular-nums" />
+            <input type="text" id="rep-notes" placeholder="Notes / Remarks..." class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
           <div class="flex justify-end">
             <button type="button" onclick="submitReportEntry()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
               <i class="fa-solid fa-paper-plane mr-1.5"></i>Submit Report
@@ -440,6 +444,29 @@
         </div>
       </section>
 
+      <!-- PAGE 10: CLOUD SYNC & BACKUP -->
+      <section id="page-cloud-sync" class="app-page hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h2 class="text-lg font-bold text-slate-900">Cloud Sync &amp; JSON Backup</h2>
+          <p class="text-xs text-slate-500">Supabase Table: <code class="font-mono">sales_tracker_state</code> • Row: <code class="font-mono">golden_tech_it_main</code></p>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="manualSyncCloud(true)" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-rotate mr-1.5"></i>Sync from Supabase
+            </button>
+            <button type="button" onclick="pushCloud()" class="admin-only px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Push Local to Cloud
+            </button>
+            <button type="button" onclick="downloadJsonBackup()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+              <i class="fa-solid fa-download mr-1.5"></i>Download JSON Backup
+            </button>
+            <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-upload mr-1.5"></i>Restore JSON
+              <input type="file" accept=".json" onchange="restoreJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
       <!-- PAGE 11: ACCESS LINKS -->
       <section id="page-access-links" class="app-page hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -476,7 +503,8 @@
       { id: 'emp_117', name: 'Nyari Muge', code: '117' },
       { id: 'emp_118', name: 'Paimra Marma popy', code: '118' }
     ];
-    <!-- RUNTIME STATE & DATE/CALENDAR HELPERS -->
+
+    // Runtime state & calendar helpers
     let state = null;
     let lang = 'en';
     let isViewOnly = false;
@@ -538,27 +566,8 @@
         quickWeekly: 'সাপ্তাহিক টার্গেট শিট',
         quickMonthly: 'মাসিক সামারি',
         quickApproval: 'বোনাস অনুমোদন ও ডেলিভারি',
-        viewBanner: '<strong>ভিউ অনলি মোড:</strong> এডিট লক করা আছে, তবে <strong>Submit Report</strong> পেজ থেকে কর্মীরা রিপোর্ট জমা দিতে পারবেন।',
-        openSubmitForm: 'ফর্ম খুলুন',
-        achieved: 'অর্জিত',
-        pending: 'অপেক্ষমাণ',
-        approved: 'অনুমোদিত',
-        delivered: 'পরিশোধিত',
-        approve: 'অনুমোদন',
-        deliver: 'ডেলিভার',
-        approveAll: 'সব অনুমোদন',
-        releaseAll: 'সব বিতরণ',
-        noAchievers: 'এই সপ্তাহে কোনো অর্জনকারী নেই।',
-        noReports: 'এখনও কোনো রিপোর্ট জমা দেওয়া হয়নি।',
-        saveNotice: 'নোটিশ সেভ করুন',
-        publish: 'প্রকাশ করুন',
-        unpublish: 'আনপাবলিশ',
-        add: 'যুক্ত করুন',
-        remove: 'বাদ দিন',
-        saveSelectedWeek: 'নির্বাচিত সপ্তাহে সেভ',
-        saveGlobalDefault: 'ডিফল্ট হিসেবে সেভ',
-        useDefaultRules: 'ডিফল্ট রুলস ব্যবহার',
-        copy: 'কপি'
+        viewBanner: '<strong>ভিউ অনলি মোড:</strong> এডিট চালু আছে (Weekly Targets ও Report Submit থেকে আপডেট করতে পারবেন)।',
+        openSubmitForm: 'ফর্ম খুলুন'
       },
       en: {
         portalBadge: 'Sales & Bonus Portal',
@@ -584,27 +593,8 @@
         quickWeekly: 'Weekly Targets Sheet',
         quickMonthly: 'Monthly Summary',
         quickApproval: 'Bonus Approval & Delivery',
-        viewBanner: '<strong>View Only Mode:</strong> Editing is locked, but employees can submit reports from the <strong>Submit Report</strong> page.',
-        openSubmitForm: 'Open Submit Form',
-        achieved: 'Achieved',
-        pending: 'Pending',
-        approved: 'Approved',
-        delivered: 'Delivered',
-        approve: 'Approve',
-        deliver: 'Deliver',
-        approveAll: 'Approve All',
-        releaseAll: 'Release All',
-        noAchievers: 'No achievers this week.',
-        noReports: 'No reports submitted yet.',
-        saveNotice: 'Save Notice',
-        publish: 'Publish',
-        unpublish: 'Unpublish',
-        add: 'Add',
-        remove: 'Remove',
-        saveSelectedWeek: 'Save for Selected Week',
-        saveGlobalDefault: 'Save as Global Default',
-        useDefaultRules: 'Use Default Rules',
-        copy: 'Copy'
+        viewBanner: '<strong>View Only Mode:</strong> Editing is enabled for Weekly Targets &amp; Report Submission.',
+        openSubmitForm: 'Open Submit Form'
       }
     };
 
@@ -613,7 +603,6 @@
       return dict[key] ?? I18N.bn[key] ?? key;
     }
 
-    // Escape HTML special characters before injecting dynamic strings into markup.
     function escapeHtml(value) {
       return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -623,7 +612,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Render a temporary toast message in the bottom-right container.
     function showToast(message, tone = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -642,7 +630,6 @@
       }, 3000);
     }
 
-    // Open, close, or toggle the responsive sidebar and backdrop.
     function toggleSidebar(forceOpen) {
       const sidebar = document.getElementById('app-sidebar');
       const backdrop = document.getElementById('sidebar-backdrop');
@@ -650,9 +637,7 @@
       const currentlyOpen = !sidebar.classList.contains('-translate-x-full');
       const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !currentlyOpen;
       sidebar.classList.toggle('-translate-x-full', !nextOpen);
-      if (backdrop) {
-        backdrop.classList.toggle('hidden', !nextOpen);
-      }
+      if (backdrop) backdrop.classList.toggle('hidden', !nextOpen);
     }
 
     function applyLanguageUI() {
@@ -664,7 +649,20 @@
       setText('header-subtitle', t('subtitle'));
       setText('lang-label', t('langBtn'));
       setText('header-submit-report-label', t('submitReport'));
+      setText('header-sync-label', t('sync'));
+      setText('header-csv-label', t('exportCsv'));
+      setText('bar-calendar-label', t('calendarSelector'));
+      setText('bar-new-week-label', t('newWeek'));
+      setText('breadcrumb-home', t('home'));
       setHtml('view-only-banner-text', t('viewBanner'));
+      setText('view-banner-btn-label', t('openSubmitForm'));
+      setText('overview-title', t('overviewTitle'));
+      setText('overview-link', t('weeklySheetLink'));
+      setText('quick-pages-title', t('quickPages'));
+      setText('quick-submit-label', t('quickSubmit'));
+      setText('quick-weekly-label', t('quickWeekly'));
+      setText('quick-monthly-label', t('quickMonthly'));
+      setText('quick-approval-label', t('quickApproval'));
       setText('sidebar-lang-badge', lang === 'bn' ? 'বাংলা → EN' : 'EN → বাংলা');
 
       const navLabels = {
@@ -685,13 +683,6 @@
         const span = btn.querySelector('span');
         if (span && navLabels[nav]) span.textContent = navLabels[nav];
       });
-    }
-
-    function toISO(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
     }
 
     function buildMonthWeeks(year, month, employees) {
@@ -750,14 +741,16 @@
             return;
           }
         }
-      } catch {}
+      } catch (_err) {
+        // Fallback to defaults if local storage is unavailable
+      }
       state = createDefaultState();
     }
 
     function persistState(push = true) {
       state.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (push && !isViewOnly) pushCloud();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
+      if (push) pushCloud();
     }
 
     async function pushCloud() {
@@ -768,7 +761,7 @@
           body: JSON.stringify({ id: SB_ROW, payload: state, updated_at: state.updatedAt })
         });
         document.getElementById('cloud-status-text').textContent = res.ok ? 'Supabase Live' : 'Sync Error';
-      } catch {
+      } catch (_err) {
         document.getElementById('cloud-status-text').textContent = 'Offline';
       }
     }
@@ -781,11 +774,11 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows[0]?.payload) {
           state = { ...createDefaultState(), ...rows[0].payload };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
           renderAll();
           if (feedback) showToast('ক্লাউড ডাটা সিংক হয়েছে', 'success');
         }
-      } catch {
+      } catch (_err) {
         if (feedback) showToast('সিংক করা যায়নি', 'error');
       }
     }
@@ -837,20 +830,6 @@
       };
     }
 
-    function navigateToPage(page) {
-      activePage = PAGE_TITLES[page] ? page : 'dashboard';
-      try {
-        const loc = window.location;
-        if (loc && loc.protocol !== 'blob:' && loc.protocol !== 'file:') {
-          const url = new URL(loc.href);
-          url.searchParams.set('page', activePage);
-          window.history.replaceState({}, '', url.toString());
-        }
-      } catch (_err) {
-        // Ignore History API restrictions in sandboxed/blob preview frames.
-      }
-    }
-
     function renderLeaderboard(summary) {
       const ranked = [...summary.rows].sort((a, b) => {
         if (b.pct !== a.pct) return b.pct - a.pct;
@@ -863,7 +842,7 @@
         const isFirst = rank === 1;
         const isSecond = rank === 2;
         const iconHtml = isFirst
-          ? `<i class="fa-solid fa-crown text-amber-400 text-2xl mb-1.5"></i>`
+          ? '<i class="fa-solid fa-crown text-amber-400 text-2xl mb-1.5"></i>'
           : `<i class="fa-solid fa-trophy ${isSecond ? 'text-slate-400' : 'text-amber-700/70'} text-lg mb-1.5"></i>`;
         const cardStyle = isFirst
           ? 'h-36 sm:h-40 bg-gradient-to-b from-[#fffdf2] via-[#fef0b5] to-[#f4c95d] border-amber-300/90 shadow-sm'
@@ -896,12 +875,8 @@
       const listHtml = `
         <div class="max-w-4xl mx-auto space-y-2.5">
           ${ranked.map((r, i) => {
-            const rankBadge = i === 0
-              ? 'bg-amber-400 text-slate-950'
-              : 'bg-amber-100 text-amber-800';
-            const pctPill = r.qualified
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-rose-100/90 text-rose-600';
+            const rankBadge = i === 0 ? 'bg-amber-400 text-slate-950' : 'bg-amber-100 text-amber-800';
+            const pctPill = r.qualified ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100/90 text-rose-600';
             return `
               <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-white border border-amber-200/80 shadow-2xs">
                 <div class="flex items-center gap-3 min-w-0">
@@ -953,14 +928,13 @@
     }
 
     function renderWeeklyPage(week, summary) {
-      const dis = isViewOnly ? 'disabled' : '';
       document.getElementById('weekly-tbody').innerHTML = summary.rows.map(r => `
         <tr>
           <td class="py-3 px-4 font-semibold">${escapeHtml(r.emp.name)} (${escapeHtml(r.emp.code)})</td>
-          <td class="py-3 px-3 text-center"><input type="number" min="0" value="${r.leads}" ${dis} onchange="updateEntry('${r.emp.id}','leads',this.value)" class="w-20 px-2 py-1 rounded border text-center" /></td>
+          <td class="py-3 px-3 text-center"><input type="number" min="0" value="${r.leads}" onchange="updateEntry('${r.emp.id}','leads',this.value)" class="w-20 px-2 py-1 rounded border text-center" /></td>
           <td class="py-3 px-3 text-right">${r.target.toFixed(1)}</td>
-          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualTu}" ${dis} onchange="updateEntry('${r.emp.id}','actualTu',this.value)" class="w-20 px-2 py-1 rounded border text-center" /></td>
-          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualOthers}" ${dis} onchange="updateEntry('${r.emp.id}','actualOthers',this.value)" class="w-20 px-2 py-1 rounded border text-center" /></td>
+          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualTu}" onchange="updateEntry('${r.emp.id}','actualTu',this.value)" class="w-20 px-2 py-1 rounded border text-center" /></td>
+          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualOthers}" onchange="updateEntry('${r.emp.id}','actualOthers',this.value)" class="w-20 px-2 py-1 rounded border text-center" /></td>
           <td class="py-3 px-3 text-right font-bold">${r.actual.toFixed(1)}</td>
           <td class="py-3 px-3 text-center">${r.qualified ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Achieved</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">Pending</span>'}</td>
           <td class="py-3 px-4 text-right font-extrabold text-amber-800">${r.bonus.toLocaleString()}</td>
@@ -969,7 +943,6 @@
     }
 
     function updateEntry(empId, field, val) {
-      if (isViewOnly) return;
       const week = getActiveWeek();
       week.entries[empId] = { ...(week.entries[empId] || {}), [field]: Math.max(0, Number(val) || 0) };
       persistState(true);
@@ -979,7 +952,9 @@
     function clearCurrentWeekData() {
       if (isViewOnly) return;
       const week = getActiveWeek();
-      state.employees.forEach(e => week.entries[e.id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false });
+      state.employees.forEach(e => {
+        week.entries[e.id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
+      });
       persistState(true);
       renderAll();
     }
@@ -991,6 +966,7 @@
         const s = computeSummary(w);
         s.rows.forEach(r => {
           const a = map[r.emp.id];
+          if (!a) return;
           a.leads += r.leads; a.target += r.target; a.actual += r.actual;
           if (r.qualified) a.achieved++;
           a.bonus += r.bonus;
@@ -1035,49 +1011,149 @@
 
     function bulkApproveAllAchieved() {
       const week = getActiveWeek();
-      computeSummary(week).rows.filter(r => r.qualified).forEach(r => week.entries[r.emp.id].approved = true);
+      computeSummary(week).rows.filter(r => r.qualified).forEach(r => {
+        week.entries[r.emp.id] = { ...(week.entries[r.emp.id] || {}), approved: true };
+      });
       persistState(true); renderAll(); showToast('সব অর্জনকারী অনুমোদিত হয়েছে', 'success');
     }
 
     function releaseWeeklyBonusAll() {
       const week = getActiveWeek();
-      computeSummary(week).rows.filter(r => r.qualified).forEach(r => { week.entries[r.emp.id].approved = true; week.entries[r.emp.id].delivered = true; });
+      computeSummary(week).rows.filter(r => r.qualified).forEach(r => {
+        week.entries[r.emp.id] = { ...(week.entries[r.emp.id] || {}), approved: true, delivered: true };
+      });
       persistState(true); renderAll(); showToast('সব বোনাস বিতরণ হয়েছে', 'success');
     }
 
     function submitReportEntry() {
-      const name = (document.getElementById('rep-name').value || (isViewOnly ? 'Employee' : 'Admin')).trim();
-      const leads = Number(document.getElementById('rep-leads').value) || 0;
-      const tu = Number(document.getElementById('rep-tu').value) || 0;
-      const others = Number(document.getElementById('rep-others').value) || 0;
+      const selectEl = document.getElementById('rep-emp-select');
+      const selectedEmp = state.employees.find(e => e.id === selectEl?.value) || state.employees[0];
+      const customName = (document.getElementById('rep-name').value || '').trim();
+      const name = customName || (selectedEmp ? `${selectedEmp.name} (${selectedEmp.code})` : (isViewOnly ? 'Employee' : 'Admin'));
+      const leads = Math.max(0, Number(document.getElementById('rep-leads').value) || 0);
+      const tu = Math.max(0, Number(document.getElementById('rep-tu').value) || 0);
+      const others = Math.max(0, Number(document.getElementById('rep-others').value) || 0);
       const notes = (document.getElementById('rep-notes').value || '').trim();
       const week = getActiveWeek();
-      state.reports.unshift({ id: 'rep_' + Date.now(), name, weekLabel: week.label, leads, tu, others, notes, at: new Date().toISOString() });
-      state.reports = state.reports.slice(0, 30);
+      state.reports.unshift({
+        id: 'rep_' + Date.now(),
+        empId: selectedEmp?.id || null,
+        weekId: week.id,
+        name,
+        weekLabel: week.label,
+        leads,
+        tu,
+        others,
+        notes,
+        status: 'pending',
+        at: new Date().toISOString()
+      });
+      state.reports = state.reports.slice(0, 50);
       document.getElementById('rep-name').value = '';
       document.getElementById('rep-leads').value = '';
       document.getElementById('rep-tu').value = '';
       document.getElementById('rep-others').value = '';
       document.getElementById('rep-notes').value = '';
-      persistState(!isViewOnly);
+      persistState(true);
       renderAll();
-      showToast('রিপোর্ট জমা দেওয়া হয়েছে', 'success');
+      showToast('রিপোর্ট জমা দেওয়া হয়েছে (Admin Approve-এর অপেক্ষায়)', 'success');
+    }
+
+    function reviewReport(reportId, decision) {
+      if (isViewOnly) {
+        showToast('শুধুমাত্র Admin মোড থেকে Approve/Reject করা যাবে', 'info');
+        return;
+      }
+      const rep = state.reports.find(r => r.id === reportId);
+      if (!rep) return;
+
+      rep.status = decision;
+      rep.reviewedAt = new Date().toISOString();
+
+      if (decision === 'approved') {
+        const week = state.weeks.find(w => w.id === rep.weekId) || getActiveWeek();
+        const empId = rep.empId || state.employees.find(e => rep.name.toLowerCase().includes(e.name.toLowerCase()) || rep.name.includes(e.code))?.id;
+        if (week && empId) {
+          week.entries = week.entries || {};
+          const prev = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
+          week.entries[empId] = {
+            ...prev,
+            leads: (Number(prev.leads) || 0) + (Number(rep.leads) || 0),
+            actualTu: (Number(prev.actualTu) || 0) + (Number(rep.tu) || 0),
+            actualOthers: (Number(prev.actualOthers) || 0) + (Number(rep.others) || 0)
+          };
+          rep.syncedToWeekly = true;
+          showToast('Report Approved & Weekly Targets-এ auto submit হয়েছে', 'success');
+        } else {
+          showToast('Report Approved হয়েছে (Employee ম্যাচ না পাওয়ায় Weekly Sheet ম্যানুয়াল চেক করুন)', 'info');
+        }
+      } else {
+        showToast('Report Rejected হয়েছে', 'info');
+      }
+
+      persistState(true);
+      renderAll();
     }
 
     function renderReportsPage() {
+      const sel = document.getElementById('rep-emp-select');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = state.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})</option>`).join('');
+        if (prev && state.employees.some(e => e.id === prev)) sel.value = prev;
+      }
+
       const box = document.getElementById('reports-list');
-      box.innerHTML = state.reports.length ? state.reports.map(r => `
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div><strong class="text-slate-900">${escapeHtml(r.name)}</strong> • ${escapeHtml(r.weekLabel)} ${r.notes ? `— ${escapeHtml(r.notes)}` : ''}</div>
-          <div class="font-bold text-slate-700 tabular-nums">Leads: ${r.leads} | TU: ${r.tu} | Others: ${r.others}</div>
-        </div>
-      `).join('') : '<div class="text-xs text-slate-400">এখনও কোনো রিপোর্ট জমা দেওয়া হয়নি।</div>';
+      box.innerHTML = state.reports.length ? state.reports.map(r => {
+        const status = r.status || 'pending';
+        const badge = status === 'approved'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Approved &amp; Synced</span>'
+          : status === 'rejected'
+            ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Rejected</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending Review</span>';
+
+        const adminActions = !isViewOnly
+          ? `<div class="flex items-center gap-2">
+              ${status !== 'approved'
+                ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Approve</button>`
+                : ''}
+              ${status !== 'rejected'
+                ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','rejected')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>`
+                : ''}
+              <button type="button" onclick="deleteReport('${escapeHtml(r.id)}')" title="Delete Report" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </div>`
+          : '';
+
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <strong class="text-slate-900">${escapeHtml(r.name)}</strong>
+                <span class="text-slate-500">• ${escapeHtml(r.weekLabel)}</span>
+                ${badge}
+              </div>
+              ${r.notes ? `<div class="text-slate-600">${escapeHtml(r.notes)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <div class="font-bold text-slate-700 tabular-nums">Leads: ${r.leads} | TU: ${r.tu} | Others: ${r.others}</div>
+              ${adminActions}
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="text-xs text-slate-400">এখনও কোনো রিপোর্ট জমা দেওয়া হয়নি।</div>';
+    }
+
+    function deleteReport(reportId) {
+      if (isViewOnly) return;
+      state.reports = (state.reports || []).filter(r => r.id !== reportId);
+      persistState(true);
+      renderAll();
+      showToast('রিপোর্ট মুছে ফেলা হয়েছে', 'info');
     }
 
     function renderNoticePage() {
       const n = state.notice || { message: '', published: false };
       const isPub = Boolean(n.published);
-
       const badge = document.getElementById('notice-status-badge');
       if (badge) {
         badge.textContent = isPub ? 'PUBLISHED (LIVE)' : 'UNPUBLISHED (DRAFT)';
@@ -1085,14 +1161,10 @@
           ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200'
           : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
       }
-
       const pubBtn = document.getElementById('btn-publish-notice');
       const unpubBtn = document.getElementById('btn-unpublish-notice');
       if (pubBtn) pubBtn.classList.toggle('ring-2', isPub);
-      if (pubBtn) pubBtn.classList.toggle('ring-emerald-300', isPub);
       if (unpubBtn) unpubBtn.classList.toggle('ring-2', !isPub);
-      if (unpubBtn) unpubBtn.classList.toggle('ring-slate-400', !isPub);
-
       document.getElementById('notice-editor').value = n.message || '';
       document.getElementById('notice-preview').textContent = (isViewOnly && !isPub)
         ? 'কোনো প্রকাশিত নোটিশ নেই।'
@@ -1116,22 +1188,6 @@
       persistState(true);
       renderAll();
       showToast(published ? 'অফিস নোটিশ Publish করা হয়েছে' : 'অফিস নোটিশ Unpublish করা হয়েছে', 'info');
-    }
-
-    function toggleNoticePublish() {
-      setNoticePublish(!(state.notice?.published));
-    }
-
-    function saveNoticeText() {
-      if (isViewOnly) return;
-      state.notice = { ...(state.notice || {}), message: document.getElementById('notice-editor').value };
-      persistState(true); renderAll(); showToast('নোটিশ সেভ হয়েছে', 'success');
-    }
-
-    function toggleNoticePublish() {
-      if (isViewOnly) return;
-      state.notice = { ...(state.notice || {}), published: !(state.notice?.published) };
-      persistState(true); renderAll(); showToast('নোটিশের স্ট্যাটাস পরিবর্তন হয়েছে', 'info');
     }
 
     function renderCalendarPage() {
@@ -1169,9 +1225,9 @@
         return;
       }
       const count = monthWeeks.length + 1;
-      const id = `wk_${calYear}_${calMonth+1}_${Date.now()}`;
+      const id = `wk_${calYear}_${calMonth + 1}_${Date.now()}`;
       const entries = Object.fromEntries(state.employees.map(e => [e.id, { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false }]));
-      state.weeks.push({ id, year: calYear, month: calMonth, label: `${MONTH_SHORT[calMonth]} Week ${count}`, startDate: `${calYear}-12-27`, endDate: `2027-01-02`, entries });
+      state.weeks.push({ id, year: calYear, month: calMonth, label: `${MONTH_SHORT[calMonth]} Week ${count}`, startDate: `${calYear}-12-27`, endDate: '2027-01-02', entries });
       activeWeekId = id;
       persistState(true); renderAll(); showToast('নতুন সপ্তাহ যুক্ত হয়েছে', 'success');
     }
@@ -1192,7 +1248,9 @@
       if (!name) return;
       const id = 'emp_' + Date.now();
       state.employees.push({ id, name, code });
-      state.weeks.forEach(w => w.entries[id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false });
+      state.weeks.forEach(w => {
+        w.entries[id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
+      });
       document.getElementById('emp-name-input').value = '';
       document.getElementById('emp-code-input').value = '';
       persistState(true); renderAll();
@@ -1201,6 +1259,11 @@
     function removeEmployee(id) {
       if (isViewOnly || state.employees.length <= 1) return;
       state.employees = state.employees.filter(e => e.id !== id);
+      state.weeks.forEach(w => {
+        if (w.entries && Object.prototype.hasOwnProperty.call(w.entries, id)) {
+          delete w.entries[id];
+        }
+      });
       persistState(true); renderAll();
     }
 
@@ -1222,9 +1285,7 @@
       const r = getRulesForWeek(targetWeek);
       const hasCustom = Boolean(targetWeek && targetWeek.rules);
 
-      const badge = document.getElementById('rules-custom-badge');
-      if (badge) badge.classList.toggle('hidden', !hasCustom);
-
+      document.getElementById('rules-custom-badge')?.classList.toggle('hidden', !hasCustom);
       const hint = document.getElementById('rules-week-scope-hint');
       if (hint && targetWeek) {
         hint.textContent = hasCustom
@@ -1240,9 +1301,7 @@
       document.getElementById('rule-ratio').value = r.substitutionRatio;
     }
 
-    function onRulesWeekChange() {
-      renderRulesPage();
-    }
+    function onRulesWeekChange() { renderRulesPage(); }
 
     function saveRules(asGlobalDefault = false) {
       if (isViewOnly) return;
@@ -1269,8 +1328,7 @@
         showToast(`${targetWeek.label}-এর আলাদা রুলস সেভ হয়েছে`, 'success');
       }
 
-      persistState(true);
-      renderAll();
+      persistState(true); renderAll();
     }
 
     function resetWeekRulesToDefault() {
@@ -1279,8 +1337,7 @@
       const targetWeek = state.weeks.find(w => w.id === selId) || getActiveWeek();
       if (targetWeek && targetWeek.rules) {
         delete targetWeek.rules;
-        persistState(true);
-        renderAll();
+        persistState(true); renderAll();
         showToast(`${targetWeek.label} এখন ডিফল্ট রুলস ব্যবহার করছে`, 'info');
       }
     }
@@ -1293,8 +1350,12 @@
 
     function copyLink(id) {
       const el = document.getElementById(id);
+      if (!el) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value).catch(() => {});
+      }
       el.select();
-      try { document.execCommand('copy'); } catch {}
+      try { document.execCommand('copy'); } catch (_err) {}
       showToast('লিংক কপি হয়েছে', 'success');
     }
 
@@ -1302,7 +1363,7 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `golden_tech_backup.json`;
+      a.download = 'golden_tech_backup.json';
       a.click();
     }
 
@@ -1316,7 +1377,7 @@
           if (p && Array.isArray(p.employees) && Array.isArray(p.weeks)) {
             state = p; persistState(true); renderAll(); showToast('ব্যাকআপ রিস্টোর হয়েছে', 'success');
           }
-        } catch { showToast('Invalid JSON', 'error'); }
+        } catch (_err) { showToast('Invalid JSON', 'error'); }
       };
       reader.readAsText(f);
     }
@@ -1332,20 +1393,8 @@
       a.click();
     }
 
-    function selectWeek(weekId) {
-      if (!state || !Array.isArray(state.weeks)) return;
-      const found = state.weeks.find(w => w.id === weekId);
-      if (!found) return;
-      activeWeekId = found.id;
-      calYear = found.year;
-      calMonth = found.month;
-      renderAll();
-    }
-
     function toggleLanguage() {
       lang = lang === 'bn' ? 'en' : 'bn';
-      document.getElementById('lang-label').textContent = lang === 'bn' ? 'English' : 'বাংলা';
-      document.getElementById('sidebar-lang-badge').textContent = lang === 'bn' ? 'বাংলা/EN' : 'EN/বাংলা';
       renderAll();
     }
 
@@ -1359,6 +1408,7 @@
       document.querySelectorAll('.admin-only').forEach(el => {
         el.classList.toggle('hidden', isViewOnly);
       });
+      document.getElementById('view-only-banner')?.classList.toggle('hidden', !isViewOnly);
 
       const roleBtn = document.getElementById('role-toggle-btn');
       const roleIcon = document.getElementById('role-icon');
@@ -1395,9 +1445,7 @@
       let html = monthWeeks.map(w => {
         const active = !viewMonthlySummary && currentWeek && w.id === currentWeek.id;
         return `<button type="button" onclick="selectWeek('${escapeHtml(w.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-          active
-            ? 'bg-amber-500 text-slate-950 shadow-xs'
-            : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+          active ? 'bg-amber-500 text-slate-950 shadow-xs' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
         }">${escapeHtml(w.label)}</button>`;
       }).join('');
 
@@ -1416,24 +1464,20 @@
     }
 
     function selectWeek(weekId) {
-      if (!state || !Array.isArray(state.weeks)) return;
       const found = state.weeks.find(w => w.id === weekId);
       if (!found) return;
       viewMonthlySummary = false;
       activeWeekId = found.id;
       calYear = found.year;
       calMonth = found.month;
-      if (activePage === 'monthly-summary') {
-        activePage = 'weekly-targets';
-      }
+      if (activePage === 'monthly-summary') activePage = 'weekly-targets';
       renderAll();
     }
 
     function openResetConfirm() {
       if (isViewOnly) return;
       state = createDefaultState();
-      const firstWeek = state.weeks[0];
-      activeWeekId = firstWeek ? firstWeek.id : null;
+      activeWeekId = state.weeks[0]?.id || null;
       viewMonthlySummary = false;
       activePage = 'dashboard';
       persistState(true);
@@ -1444,7 +1488,6 @@
     function renderDashboard(week, summary) {
       const kpiGrid = document.getElementById('kpi-grid');
       if (!kpiGrid) return;
-
       const pct = summary.totTarget > 0 ? Math.min(100, (summary.totActual / summary.totTarget) * 100) : 0;
       const qualRate = summary.rows.length > 0 ? Math.round((summary.achieved / summary.rows.length) * 100) : 0;
 
@@ -1470,45 +1513,11 @@
           <div class="mt-1 text-xs text-slate-300">${escapeHtml(t('kpiBonusSub'))}</div>
         </div>
       `;
-
       renderLeaderboard(summary);
-    }
-
-    function renderCloudSyncPage() {
-      const targetSection = document.getElementById('page-cloud-sync');
-      if (targetSection) return;
-      const main = document.querySelector('main');
-      if (!main) return;
-      const sec = document.createElement('section');
-      sec.id = 'page-cloud-sync';
-      sec.className = 'app-page space-y-6';
-      sec.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <h2 class="text-lg font-bold text-slate-900">Cloud Sync &amp; JSON Backup</h2>
-          <p class="text-xs text-slate-500">Supabase Table: <code class="font-mono">${escapeHtml(SB_TABLE)}</code> • Row: <code class="font-mono">${escapeHtml(SB_ROW)}</code></p>
-          <div class="flex flex-wrap gap-3">
-            <button type="button" onclick="manualSyncCloud(true)" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-rotate mr-1.5"></i>Sync from Supabase
-            </button>
-            <button type="button" onclick="pushCloud()" class="admin-only px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Push Local to Cloud
-            </button>
-            <button type="button" onclick="downloadJsonBackup()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
-              <i class="fa-solid fa-download mr-1.5"></i>Download JSON Backup
-            </button>
-            <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-upload mr-1.5"></i>Restore JSON
-              <input type="file" accept=".json" onchange="restoreJsonBackup(event)" class="hidden" />
-            </label>
-          </div>
-        </div>
-      `;
-      main.appendChild(sec);
     }
 
     function renderAll() {
       if (!state) return;
-
       const week = getActiveWeek();
       if (week) {
         activeWeekId = week.id;
@@ -1521,7 +1530,6 @@
         showToast('এই অপশনটি শুধুমাত্র Admin মোডের জন্য', 'info');
       }
 
-      renderCloudSyncPage();
       renderRoleUI();
       renderWeekTabs();
       applyLanguageUI();
@@ -1529,9 +1537,7 @@
       const pageTitleEl = document.getElementById('page-title');
       if (pageTitleEl) pageTitleEl.textContent = (I18N[lang]?.pages?.[activePage]) || PAGE_TITLES[activePage] || 'Dashboard';
       const periodPill = document.getElementById('active-period-pill');
-      if (periodPill && week) {
-        periodPill.textContent = `${week.label} (${week.startDate} - ${week.endDate})`;
-      }
+      if (periodPill && week) periodPill.textContent = `${week.label} (${week.startDate} - ${week.endDate})`;
 
       document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
         const nav = btn.getAttribute('data-nav');
@@ -1568,6 +1574,14 @@
       }
       activePage = requested;
       viewMonthlySummary = activePage === 'monthly-summary';
+      try {
+        const loc = window.location;
+        if (loc && loc.protocol !== 'blob:' && loc.protocol !== 'file:') {
+          const url = new URL(loc.href);
+          url.searchParams.set('page', activePage);
+          window.history.replaceState({}, '', url.toString());
+        }
+      } catch (_err) {}
       renderAll();
     }
 
