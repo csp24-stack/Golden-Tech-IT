@@ -56,7 +56,7 @@
               <span id="cloud-status-text">Local Preview</span>
             </span>
           </div>
-          <p id="header-subtitle" class="text-xs text-slate-400">Multi-Page Sales Target &amp; Bonus System • Mon, 21 Dec 2026</p>
+          <p id="header-subtitle" class="text-xs text-slate-400">Multi-Page Sales Target &amp; Bonus System • Tue, 22 Dec 2026</p>
         </div>
       </div>
 
@@ -484,6 +484,25 @@
     </main>
   </div>
 
+  <!-- In-app Reset Confirmation Modal (avoids browser confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Reset to Defaults?</h3>
+          <p class="text-xs text-slate-500">All local &amp; synced week entries, rules, reports, and notice changes will be replaced with default data.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeResetConfirm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmResetDefaults()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold cursor-pointer">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'golden_tech_it_sales_tracker_v2';
     const SB_URL = 'https://ahiemcuminrmotlgskuk.supabase.co';
@@ -513,6 +532,9 @@
     let calYear = 2026;
     let calMonth = 11;
     let dashChart = null;
+    let isSyncing = false;
+    let dirtyEntryWeeks = new Set();
+    let lastLocalMutationAt = 0;
 
     const PAGE_TITLES = {
       'dashboard': 'Dashboard',
@@ -531,7 +553,7 @@
     const I18N = {
       bn: {
         portalBadge: 'সেলস ও বোনাস পোর্টাল',
-        subtitle: 'মাল্টি-পেজ সেলস টার্গেট ও বোনাস সিস্টেম • সোম, ২১ Dec ২০২৬',
+        subtitle: 'মাল্টি-পেজ সেলস টার্গেট ও বোনাস সিস্টেম • মঙ্গল, ২২ Dec ২০২৬',
         langBtn: 'English',
         submitReport: 'রিপোর্ট জমা দিন',
         sync: 'সিংক',
@@ -568,7 +590,7 @@
       },
       en: {
         portalBadge: 'Sales & Bonus Portal',
-        subtitle: 'Multi-Page Sales Target & Bonus System • Mon, 21 Dec 2026',
+        subtitle: 'Multi-Page Sales Target & Bonus System • Tue, 22 Dec 2026',
         langBtn: 'বাংলা',
         submitReport: 'Submit Report',
         sync: 'Sync',
@@ -605,6 +627,11 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function csvCell(value) {
+      const str = String(value ?? '').replace(/"/g, '""');
+      return `"${str}"`;
     }
 
     function showToast(message, tone = 'info') {
@@ -656,13 +683,6 @@
       return result.sort((a, b) => String(a?.startDate || '').localeCompare(String(b?.startDate || '')));
     }
 
-    function toISO(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
     function buildMonthWeeks(year, month, employees) {
       const empList = Array.isArray(employees) ? employees : DEFAULT_EMPLOYEES;
       const mm = String(month + 1).padStart(2, '0');
@@ -681,7 +701,6 @@
         empList.forEach(emp => {
           entries[emp.id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
         });
-        // Pre-populate Dec 2026 Week 1 from the provided sheet snapshot.
         if (year === 2026 && month === 11 && idx === 0) {
           const w1Seed = {
             emp_112: { leads: 150, actualTu: 7, actualOthers: 18 },
@@ -692,12 +711,9 @@
             emp_118: { leads: 97, actualTu: 1, actualOthers: 4 }
           };
           Object.keys(w1Seed).forEach(empId => {
-            if (entries[empId]) {
-              entries[empId] = { ...entries[empId], ...w1Seed[empId] };
-            }
+            if (entries[empId]) entries[empId] = { ...entries[empId], ...w1Seed[empId] };
           });
         }
-        // Pre-populate Dec 2026 Week 2 from the provided sheet snapshot.
         if (year === 2026 && month === 11 && idx === 1) {
           const w2Seed = {
             emp_112: { leads: 130, actualTu: 4, actualOthers: 10 },
@@ -708,12 +724,9 @@
             emp_118: { leads: 74, actualTu: 2, actualOthers: 5 }
           };
           Object.keys(w2Seed).forEach(empId => {
-            if (entries[empId]) {
-              entries[empId] = { ...entries[empId], ...w2Seed[empId] };
-            }
+            if (entries[empId]) entries[empId] = { ...entries[empId], ...w2Seed[empId] };
           });
         }
-        // Pre-populate Dec 2026 Week 3 from the provided weekly report snapshot.
         if (year === 2026 && month === 11 && idx === 2) {
           const w3Seed = {
             emp_112: { leads: 0, actualTu: 0, actualOthers: 0 },
@@ -724,9 +737,7 @@
             emp_118: { leads: 13, actualTu: 1, actualOthers: 0 }
           };
           Object.keys(w3Seed).forEach(empId => {
-            if (entries[empId]) {
-              entries[empId] = { ...entries[empId], ...w3Seed[empId] };
-            }
+            if (entries[empId]) entries[empId] = { ...entries[empId], ...w3Seed[empId] };
           });
         }
         return { id: `wk_${year}_${mm}_${idx + 1}`, year, month, label: r.label, startDate: r.start, endDate: r.end, entries };
@@ -747,6 +758,51 @@
       };
     }
 
+    function backfillDec2026Seeds(targetState) {
+      if (!targetState || !Array.isArray(targetState.weeks)) return;
+      if (targetState.seededDec2026) return;
+      const seeds = {
+        wk_2026_12_1: {
+          emp_112: { leads: 150, actualTu: 7, actualOthers: 18 },
+          emp_113: { leads: 162, actualTu: 4, actualOthers: 11 },
+          emp_115: { leads: 135, actualTu: 4, actualOthers: 9 },
+          emp_116: { leads: 150, actualTu: 7, actualOthers: 7 },
+          emp_117: { leads: 81, actualTu: 1, actualOthers: 6 },
+          emp_118: { leads: 97, actualTu: 1, actualOthers: 4 }
+        },
+        wk_2026_12_2: {
+          emp_112: { leads: 130, actualTu: 4, actualOthers: 10 },
+          emp_113: { leads: 126, actualTu: 3, actualOthers: 5 },
+          emp_115: { leads: 122, actualTu: 4, actualOthers: 7 },
+          emp_116: { leads: 132, actualTu: 6, actualOthers: 12 },
+          emp_117: { leads: 77, actualTu: 2, actualOthers: 7 },
+          emp_118: { leads: 74, actualTu: 2, actualOthers: 5 }
+        },
+        wk_2026_12_3: {
+          emp_112: { leads: 0, actualTu: 0, actualOthers: 0 },
+          emp_113: { leads: 18, actualTu: 0, actualOthers: 0 },
+          emp_115: { leads: 18, actualTu: 1, actualOthers: 3 },
+          emp_116: { leads: 0, actualTu: 0, actualOthers: 0 },
+          emp_117: { leads: 17, actualTu: 1, actualOthers: 1 },
+          emp_118: { leads: 13, actualTu: 1, actualOthers: 0 }
+        }
+      };
+      Object.entries(seeds).forEach(([weekId, seedMap]) => {
+        const wk = targetState.weeks.find(w => w.id === weekId);
+        if (!wk) return;
+        wk.entries = wk.entries || {};
+        const hasAnyData = Object.values(wk.entries).some(
+          e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0
+        );
+        if (!hasAnyData) {
+          Object.entries(seedMap).forEach(([empId, vals]) => {
+            wk.entries[empId] = { ...(wk.entries[empId] || { approved: false, delivered: false }), ...vals };
+          });
+        }
+      });
+      targetState.seededDec2026 = true;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -757,60 +813,7 @@
             state.weeks = pruneExtraWeeks(state.weeks);
             if (!Array.isArray(state.reports)) state.reports = [];
             if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
-            // Backfill Dec 2026 Week 1 if it currently has only zero values.
-            const w1 = state.weeks.find(w => w.id === 'wk_2026_12_1');
-            if (w1 && w1.entries) {
-              const hasAnyData = Object.values(w1.entries).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0);
-              if (!hasAnyData) {
-                const w1Seed = {
-                  emp_112: { leads: 150, actualTu: 7, actualOthers: 18 },
-                  emp_113: { leads: 162, actualTu: 4, actualOthers: 11 },
-                  emp_115: { leads: 135, actualTu: 4, actualOthers: 9 },
-                  emp_116: { leads: 150, actualTu: 7, actualOthers: 7 },
-                  emp_117: { leads: 81, actualTu: 1, actualOthers: 6 },
-                  emp_118: { leads: 97, actualTu: 1, actualOthers: 4 }
-                };
-                Object.keys(w1Seed).forEach(empId => {
-                  w1.entries[empId] = { ...(w1.entries[empId] || { approved: false, delivered: false }), ...w1Seed[empId] };
-                });
-              }
-            }
-            // Backfill Dec 2026 Week 2 if it currently has only zero values.
-            const w2 = state.weeks.find(w => w.id === 'wk_2026_12_2');
-            if (w2 && w2.entries) {
-              const hasAnyW2Data = Object.values(w2.entries).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0);
-              if (!hasAnyW2Data) {
-                const w2Seed = {
-                  emp_112: { leads: 130, actualTu: 4, actualOthers: 10 },
-                  emp_113: { leads: 126, actualTu: 3, actualOthers: 5 },
-                  emp_115: { leads: 122, actualTu: 4, actualOthers: 7 },
-                  emp_116: { leads: 132, actualTu: 6, actualOthers: 12 },
-                  emp_117: { leads: 77, actualTu: 2, actualOthers: 7 },
-                  emp_118: { leads: 74, actualTu: 2, actualOthers: 5 }
-                };
-                Object.keys(w2Seed).forEach(empId => {
-                  w2.entries[empId] = { ...(w2.entries[empId] || { approved: false, delivered: false }), ...w2Seed[empId] };
-                });
-              }
-            }
-            // Backfill Dec 2026 Week 3 if it currently has only zero values.
-            const w3 = state.weeks.find(w => w.id === 'wk_2026_12_3');
-            if (w3 && w3.entries) {
-              const hasAnyW3Data = Object.values(w3.entries).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0);
-              if (!hasAnyW3Data) {
-                const w3Seed = {
-                  emp_112: { leads: 0, actualTu: 0, actualOthers: 0 },
-                  emp_113: { leads: 18, actualTu: 0, actualOthers: 0 },
-                  emp_115: { leads: 18, actualTu: 1, actualOthers: 3 },
-                  emp_116: { leads: 0, actualTu: 0, actualOthers: 0 },
-                  emp_117: { leads: 17, actualTu: 1, actualOthers: 1 },
-                  emp_118: { leads: 13, actualTu: 1, actualOthers: 0 }
-                };
-                Object.keys(w3Seed).forEach(empId => {
-                  w3.entries[empId] = { ...(w3.entries[empId] || { approved: false, delivered: false }), ...w3Seed[empId] };
-                });
-              }
-            }
+            backfillDec2026Seeds(state);
             return;
           }
         }
@@ -820,7 +823,9 @@
 
     function persistState(push = true) {
       if (state && Array.isArray(state.weeks)) state.weeks = pruneExtraWeeks(state.weeks);
-      state.updatedAt = new Date().toISOString();
+      const nowIso = new Date().toISOString();
+      state.updatedAt = nowIso;
+      lastLocalMutationAt = Date.now();
       state.localDirty = true;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
       if (push) return pushCloud();
@@ -828,6 +833,7 @@
     }
 
     async function pushCloud() {
+      const el = document.getElementById('cloud-status-text');
       try {
         const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?on_conflict=id`, {
           method: 'POST',
@@ -839,7 +845,6 @@
           },
           body: JSON.stringify({ id: SB_ROW, payload: state, updated_at: state.updatedAt })
         });
-        const el = document.getElementById('cloud-status-text');
         if (res.ok) {
           state.localDirty = false;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
@@ -848,22 +853,15 @@
           if (el) el.textContent = 'Saved Locally';
         }
       } catch (_err) {
-        const el = document.getElementById('cloud-status-text');
         if (el) el.textContent = 'Saved Locally';
       }
     }
 
     function mergeReportLists(listA, listB, deletedIds) {
       const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds : []);
-      const approvedIds = new Set();
-      [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])].forEach(r => {
-        if (r && r.id && r.status === 'approved') approvedIds.add(r.id);
-      });
       const mergedMap = new Map();
       [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])].forEach(r => {
         if (!r || !r.id) return;
-        // Never drop an approved report even if a stale delete ID is present.
-        if (deletedSet.has(r.id) && !approvedIds.has(r.id)) return;
         const existing = mergedMap.get(r.id);
         if (!existing) {
           mergedMap.set(r.id, r);
@@ -871,40 +869,62 @@
         }
         const existingTs = Date.parse(existing.updatedAt || existing.at || '') || 0;
         const nextTs = Date.parse(r.updatedAt || r.at || '') || 0;
-        if (nextTs >= existingTs) {
-          mergedMap.set(r.id, r);
-        }
+        if (nextTs >= existingTs) mergedMap.set(r.id, r);
       });
-      return Array.from(mergedMap.values()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+      return Array.from(mergedMap.values())
+        .filter(r => !(deletedSet.has(r.id) && r.status !== 'approved'))
+        .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
     }
 
-    // Reconcile any approved reports that have not yet been added to their target week's entries.
-    function syncApprovedReportsToWeeks() {
-      if (!state || !Array.isArray(state.reports) || !Array.isArray(state.weeks)) return false;
-      let changed = false;
-      const fallbackWeek = getActiveWeek() || state.weeks[0];
-      state.reports.forEach(rep => {
-        if (!rep || rep.status !== 'approved' || rep.appliedToWeek) return;
-        const week = state.weeks.find(w => w.id === rep.weekId) || fallbackWeek;
-        const empId = rep.empId || state.employees.find(e => rep.name && rep.name.includes(e.code))?.id || state.employees[0]?.id;
-        if (week && empId) {
-          week.entries = week.entries || {};
-          const prev = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
-          week.entries[empId] = {
-            ...prev,
-            leads: (Number(prev.leads) || 0) + (Number(rep.leads) || 0),
-            actualTu: (Number(prev.actualTu) || 0) + (Number(rep.tu) || 0),
-            actualOthers: (Number(prev.actualOthers) || 0) + (Number(rep.others) || 0)
-          };
-          rep.appliedToWeek = true;
-          rep.appliedWeekId = week.id;
-          changed = true;
-        }
+    function mergeWeekEntries(localWeeks, cloudWeeks, localIsNewer) {
+      const cloudMap = new Map((Array.isArray(cloudWeeks) ? cloudWeeks : []).map(w => [w.id, w]));
+      const localMap = new Map((Array.isArray(localWeeks) ? localWeeks : []).map(w => [w.id, w]));
+      const allIds = new Set([...cloudMap.keys(), ...localMap.keys()]);
+      const merged = [];
+
+      allIds.forEach(id => {
+        const lw = localMap.get(id);
+        const cw = cloudMap.get(id);
+        if (lw && !cw) { merged.push(lw); return; }
+        if (cw && !lw) { merged.push(cw); return; }
+
+        const weekIsDirty = dirtyEntryWeeks.has(id);
+        const entries = { ...(cw.entries || {}) };
+        const empIds = new Set([...Object.keys(cw.entries || {}), ...Object.keys(lw.entries || {})]);
+        empIds.forEach(empId => {
+          const le = lw.entries?.[empId];
+          const ce = cw.entries?.[empId];
+          if (weekIsDirty || localIsNewer) {
+            entries[empId] = { ...(ce || {}), ...(le || {}) };
+          } else {
+            entries[empId] = {
+              ...(le || {}),
+              ...(ce || {}),
+              approved: Boolean(ce?.approved || le?.approved),
+              delivered: Boolean(ce?.delivered || le?.delivered)
+            };
+          }
+        });
+        merged.push({
+          ...cw,
+          rules: weekIsDirty || localIsNewer ? (lw.rules ?? cw.rules) : (cw.rules ?? lw.rules),
+          entries
+        });
       });
-      return changed;
+
+      return pruneExtraWeeks(merged);
+    }
+
+    function syncApprovedReportsToWeeks() {
+      // Intentionally disabled: Weekly Targets & Bonus Sheet entries only update
+      // when an admin explicitly clicks Approve on a report, or directly edits/clears/resets the sheet.
+      return false;
     }
 
     async function manualSyncCloud(feedback = false) {
+      if (isSyncing) return;
+      if (!feedback && Date.now() - lastLocalMutationAt < 4000) return;
+      isSyncing = true;
       try {
         const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${SB_ROW}&select=payload,updated_at`, {
           headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
@@ -913,47 +933,48 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows[0]?.payload) {
           const base = createDefaultState();
+          const cloudPayload = rows[0].payload;
           const localReports = Array.isArray(state?.reports) ? state.reports : [];
-          const cloudReports = Array.isArray(rows[0].payload.reports) ? rows[0].payload.reports : [];
+          const cloudReports = Array.isArray(cloudPayload.reports) ? cloudPayload.reports : [];
           const localDeleted = Array.isArray(state?.deletedReportIds) ? state.deletedReportIds : [];
-          const cloudDeleted = Array.isArray(rows[0].payload.deletedReportIds) ? rows[0].payload.deletedReportIds : [];
+          const cloudDeleted = Array.isArray(cloudPayload.deletedReportIds) ? cloudPayload.deletedReportIds : [];
           const mergedDeleted = Array.from(new Set([...localDeleted, ...cloudDeleted])).slice(-300);
           const mergedReports = mergeReportLists(localReports, cloudReports, mergedDeleted);
+          const mergedAppliedIds = Array.from(new Set([
+            ...(Array.isArray(state?.appliedReportIds) ? state.appliedReportIds : []),
+            ...(Array.isArray(cloudPayload.appliedReportIds) ? cloudPayload.appliedReportIds : []),
+            ...mergedReports.filter(r => r.status === 'approved' && r.appliedToWeek).map(r => r.id)
+          ])).slice(-500);
           const hasLocalOnlyReports = localReports.some(r => r && r.id && !mergedDeleted.includes(r.id) && !cloudReports.some(cr => cr && cr.id === r.id));
 
           const localTs = Date.parse(state?.updatedAt || '') || 0;
-          const cloudTs = Date.parse(rows[0].updated_at || rows[0].payload.updatedAt || '') || 0;
+          const cloudTs = Date.parse(rows[0].updated_at || cloudPayload.updatedAt || '') || 0;
           const localIsNewer = Boolean(state?.localDirty) || (localTs > 0 && localTs >= cloudTs);
+
+          const mergedWeeks = mergeWeekEntries(state?.weeks, cloudPayload.weeks, localIsNewer);
 
           if (localIsNewer) {
             state.deletedReportIds = mergedDeleted;
+            state.appliedReportIds = mergedAppliedIds;
             state.reports = mergedReports;
-            state.weeks = pruneExtraWeeks(state.weeks);
-            if (syncApprovedReportsToWeeks()) {
-              state.updatedAt = new Date().toISOString();
-            }
+            state.weeks = mergedWeeks;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
             pushCloud();
           } else {
             state = {
               ...base,
-              ...rows[0].payload,
-              rules: { ...base.rules, ...(rows[0].payload.rules || {}) },
-              notice: { ...base.notice, ...(rows[0].payload.notice || {}) },
+              ...cloudPayload,
+              rules: { ...base.rules, ...(cloudPayload.rules || {}) },
+              notice: { ...base.notice, ...(cloudPayload.notice || {}) },
+              weeks: mergedWeeks,
               reports: mergedReports,
               deletedReportIds: mergedDeleted,
+              appliedReportIds: mergedAppliedIds,
               localDirty: false
             };
-            state.weeks = pruneExtraWeeks(state.weeks);
-            if (syncApprovedReportsToWeeks()) {
-              state.updatedAt = new Date().toISOString();
-              state.localDirty = true;
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
-              pushCloud();
-            } else {
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
-              if (hasLocalOnlyReports) pushCloud();
-            }
+            dirtyEntryWeeks.clear();
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
+            if (hasLocalOnlyReports) pushCloud();
           }
           const el = document.getElementById('cloud-status-text');
           if (el) el.textContent = 'Supabase Live';
@@ -964,6 +985,8 @@
         const el = document.getElementById('cloud-status-text');
         if (el) el.textContent = 'Local Preview';
         if (feedback) showToast('Local Preview মোডে চলছে', 'info');
+      } finally {
+        isSyncing = false;
       }
     }
 
@@ -1007,7 +1030,7 @@
     function computeSummary(week) {
       const rules = getRulesForWeek(week);
       const rows = state.employees.map(emp => {
-        const entry = (week.entries && week.entries[emp.id]) || {};
+        const entry = (week?.entries && week.entries[emp.id]) || {};
         return { emp, ...calcRow(entry, rules), approved: Boolean(entry.approved), delivered: Boolean(entry.delivered) };
       });
       return {
@@ -1094,9 +1117,7 @@
       const currentWeek = getActiveWeek();
       let html = monthWeeks.map(w => {
         const active = !viewMonthlySummary && currentWeek && w.id === currentWeek.id;
-        const shortRange = (w.startDate && w.endDate)
-          ? ` (${w.startDate.slice(8)}-${w.endDate.slice(8)})`
-          : '';
+        const shortRange = (w.startDate && w.endDate) ? ` (${w.startDate.slice(8)}-${w.endDate.slice(8)})` : '';
         return `<button type="button" onclick="selectWeek('${escapeHtml(w.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
           active ? 'bg-amber-500 text-slate-950 shadow-xs' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
         }">${escapeHtml(w.label)}${escapeHtml(shortRange)}</button>`;
@@ -1191,7 +1212,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold uppercase text-slate-500">${escapeHtml(t('kpiLeads'))}</div>
           <div class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">${summary.totLeads.toLocaleString()}</div>
-          <div class="mt-1 text-xs text-slate-500">${escapeHtml(week.label)}</div>
+          <div class="mt-1 text-xs text-slate-500">${escapeHtml(week?.label || '')}</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold uppercase text-slate-500">${escapeHtml(t('kpiSales'))}</div>
@@ -1246,12 +1267,12 @@
         return `
         <tr>
           <td class="py-3 px-4 font-semibold">${escapeHtml(r.emp.name)} (${escapeHtml(r.emp.code)})</td>
-          <td class="py-3 px-3 text-center"><input type="number" min="0" value="${r.leads}" ${readonlyAttr} onchange="updateEntry('${r.emp.id}','leads',this.value)" class="${inputClass}" /></td>
+          <td class="py-3 px-3 text-center"><input type="number" min="0" value="${r.leads}" ${readonlyAttr} onchange="updateEntry('${escapeHtml(r.emp.id)}','leads',this.value)" class="${inputClass}" /></td>
           <td class="py-3 px-3 text-right">${r.targetTu.toFixed(1)}</td>
           <td class="py-3 px-3 text-right">${r.targetOthers.toFixed(1)}</td>
           <td class="py-3 px-3 text-right font-semibold">${r.target.toFixed(1)}</td>
-          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualTu}" ${readonlyAttr} onchange="updateEntry('${r.emp.id}','actualTu',this.value)" class="${inputClass}" /></td>
-          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualOthers}" ${readonlyAttr} onchange="updateEntry('${r.emp.id}','actualOthers',this.value)" class="${inputClass}" /></td>
+          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualTu}" ${readonlyAttr} onchange="updateEntry('${escapeHtml(r.emp.id)}','actualTu',this.value)" class="${inputClass}" /></td>
+          <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualOthers}" ${readonlyAttr} onchange="updateEntry('${escapeHtml(r.emp.id)}','actualOthers',this.value)" class="${inputClass}" /></td>
           <td class="py-3 px-3 text-right font-bold">${r.actual.toFixed(1)}</td>
           <td class="py-3 px-3 text-center">${r.qualified ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Achieved</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">Unachieved</span>'}</td>
           <td class="py-3 px-4 text-right font-extrabold text-amber-800">${r.bonus.toLocaleString()}</td>
@@ -1290,7 +1311,9 @@
       }
       const week = getActiveWeek();
       if (!week) return;
+      week.entries = week.entries || {};
       week.entries[empId] = { ...(week.entries[empId] || {}), [field]: Math.max(0, Number(val) || 0) };
+      dirtyEntryWeeks.add(week.id);
       persistState(true);
       renderAll();
     }
@@ -1298,6 +1321,19 @@
     function clearCurrentWeekData() {
       if (isViewOnly) return;
       const week = getActiveWeek();
+      if (!week) return;
+      week.entries = week.entries || {};
+      state.employees.forEach(e => { week.entries[e.id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false }; });
+      dirtyEntryWeeks.add(week.id);
+      persistState(true);
+      renderAll();
+    }
+
+    function clearCurrentWeekData() {
+      if (isViewOnly) return;
+      const week = getActiveWeek();
+      if (!week) return;
+      week.entries = week.entries || {};
       state.employees.forEach(e => { week.entries[e.id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false }; });
       persistState(true);
       renderAll();
@@ -1337,8 +1373,8 @@
           </div>
           <div class="text-xs">${r.delivered ? '<span class="text-emerald-300 font-bold">Delivered</span>' : r.approved ? '<span class="text-amber-300 font-bold">Approved</span>' : '<span class="text-slate-400">Pending</span>'}</div>
           ${!isViewOnly ? `<div class="flex gap-2">
-            <button type="button" onclick="setFlag('${r.emp.id}','approved',true)" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold cursor-pointer">Approve</button>
-            <button type="button" onclick="setFlag('${r.emp.id}','delivered',true)" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Deliver</button>
+            <button type="button" onclick="setFlag('${escapeHtml(r.emp.id)}','approved',true)" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold cursor-pointer">Approve</button>
+            <button type="button" onclick="setFlag('${escapeHtml(r.emp.id)}','delivered',true)" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Deliver</button>
           </div>` : ''}
         </div>
       `).join('') : '<div class="text-slate-400 text-sm">এই সপ্তাহে কোনো অর্জনকারী নেই।</div>';
@@ -1347,6 +1383,8 @@
     function setFlag(empId, key, val) {
       if (isViewOnly) return;
       const week = getActiveWeek();
+      if (!week) return;
+      week.entries = week.entries || {};
       week.entries[empId] = { ...(week.entries[empId] || {}), [key]: val, ...(key === 'delivered' ? { approved: true } : {}) };
       persistState(true);
       renderAll();
@@ -1355,7 +1393,11 @@
     function bulkApproveAllAchieved() {
       if (isViewOnly) return;
       const week = getActiveWeek();
-      computeSummary(week).rows.filter(r => r.qualified).forEach(r => { week.entries[r.emp.id].approved = true; });
+      if (!week) return;
+      week.entries = week.entries || {};
+      computeSummary(week).rows.filter(r => r.qualified).forEach(r => {
+        week.entries[r.emp.id] = { ...(week.entries[r.emp.id] || {}), approved: true };
+      });
       persistState(true);
       renderAll();
       showToast('সব অর্জনকারী অনুমোদিত হয়েছে', 'success');
@@ -1364,7 +1406,11 @@
     function releaseWeeklyBonusAll() {
       if (isViewOnly) return;
       const week = getActiveWeek();
-      computeSummary(week).rows.filter(r => r.qualified).forEach(r => { week.entries[r.emp.id].approved = true; week.entries[r.emp.id].delivered = true; });
+      if (!week) return;
+      week.entries = week.entries || {};
+      computeSummary(week).rows.filter(r => r.qualified).forEach(r => {
+        week.entries[r.emp.id] = { ...(week.entries[r.emp.id] || {}), approved: true, delivered: true };
+      });
       persistState(true);
       renderAll();
       showToast('সব বোনাস বিতরণ হয়েছে', 'success');
@@ -1400,7 +1446,6 @@
         updatedAt: nowIso
       };
 
-      // Merge latest cloud reports while respecting deletedReportIds and newest status updates.
       try {
         const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${SB_ROW}&select=payload`, {
           headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
@@ -1431,8 +1476,9 @@
       if (!rep) return;
       rep.status = decision;
       rep.updatedAt = new Date().toISOString();
+      state.appliedReportIds = Array.isArray(state.appliedReportIds) ? state.appliedReportIds : [];
       if (decision === 'approved') {
-        if (!rep.appliedToWeek) {
+        if (!rep.appliedToWeek && !state.appliedReportIds.includes(rep.id)) {
           const week = state.weeks.find(w => w.id === rep.weekId) || getActiveWeek();
           const empId = rep.empId || state.employees.find(e => rep.name && rep.name.includes(e.code))?.id || state.employees[0]?.id;
           if (week && empId) {
@@ -1446,6 +1492,8 @@
             };
             rep.appliedToWeek = true;
             rep.appliedWeekId = week.id;
+            state.appliedReportIds.push(rep.id);
+            dirtyEntryWeeks.add(week.id);
           }
         }
         showToast('Report Approved & Weekly Targets-এ যুক্ত হয়েছে', 'success');
@@ -1464,9 +1512,7 @@
         return;
       }
       if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
-      if (!state.deletedReportIds.includes(reportId)) {
-        state.deletedReportIds.push(reportId);
-      }
+      if (!state.deletedReportIds.includes(reportId)) state.deletedReportIds.push(reportId);
       state.reports = state.reports.filter(r => r.id !== reportId);
       persistState(true);
       renderAll();
@@ -1565,7 +1611,7 @@
       document.getElementById('cal-month').value = String(calMonth);
       const weeks = pruneExtraWeeks(state.weeks.filter(w => w.year === calYear && w.month === calMonth));
       document.getElementById('calendar-weeks-grid').innerHTML = weeks.map(w => `
-        <button type="button" onclick="selectWeek('${w.id}'); navigateToPage('weekly-targets');" class="p-4 rounded-xl border text-left cursor-pointer ${w.id === activeWeekId ? 'bg-amber-50 border-amber-400 font-bold' : 'bg-white border-slate-200'}">
+        <button type="button" onclick="selectWeek('${escapeHtml(w.id)}'); navigateToPage('weekly-targets');" class="p-4 rounded-xl border text-left cursor-pointer ${w.id === activeWeekId ? 'bg-amber-50 border-amber-400 font-bold' : 'bg-white border-slate-200'}">
           <div class="text-sm font-bold">${escapeHtml(w.label)}</div>
           <div class="text-xs text-slate-500 mt-1">${escapeHtml(w.startDate || '')} - ${escapeHtml(w.endDate || '')}</div>
         </button>`).join('');
@@ -1585,9 +1631,22 @@
       if (isViewOnly) return;
       const monthWeeks = pruneExtraWeeks(state.weeks.filter(w => w.year === calYear && w.month === calMonth));
       if (monthWeeks.length >= 4) { showToast('একটি মাসে সর্বোচ্চ ৪টি সপ্তাহ থাকতে পারবে', 'info'); return; }
-      const id = `wk_${calYear}_${calMonth + 1}_${Date.now()}`;
+      const nextIndex = monthWeeks.length + 1;
+      const mm = String(calMonth + 1).padStart(2, '0');
+      const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
+      const startDay = Math.min(lastDay, (nextIndex - 1) * 7 + 1);
+      const endDay = nextIndex === 4 ? lastDay : Math.min(lastDay, startDay + 6);
+      const id = `wk_${calYear}_${mm}_${nextIndex}_${Date.now()}`;
       const entries = Object.fromEntries(state.employees.map(e => [e.id, { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false }]));
-      state.weeks.push({ id, year: calYear, month: calMonth, label: `${MONTH_SHORT[calMonth]} Week ${monthWeeks.length + 1}`, startDate: `${calYear}-12-27`, endDate: '2027-01-02', entries });
+      state.weeks.push({
+        id,
+        year: calYear,
+        month: calMonth,
+        label: `${MONTH_SHORT[calMonth]} Week ${nextIndex}`,
+        startDate: `${calYear}-${mm}-${String(startDay).padStart(2, '0')}`,
+        endDate: `${calYear}-${mm}-${String(endDay).padStart(2, '0')}`,
+        entries
+      });
       activeWeekId = id;
       persistState(true); renderAll(); showToast('নতুন সপ্তাহ যুক্ত হয়েছে', 'success');
     }
@@ -1596,7 +1655,7 @@
       document.getElementById('employees-list').innerHTML = state.employees.map(e => `
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
           <div><div class="font-bold text-sm">${escapeHtml(e.name)}</div><div class="text-xs text-slate-500">ID: ${escapeHtml(e.code)}</div></div>
-          <button type="button" onclick="removeEmployee('${e.id}')" class="admin-only text-rose-600 text-xs font-bold cursor-pointer">Remove</button>
+          <button type="button" onclick="removeEmployee('${escapeHtml(e.id)}')" class="admin-only text-rose-600 text-xs font-bold cursor-pointer">Remove</button>
         </div>`).join('');
     }
 
@@ -1607,7 +1666,10 @@
       if (!name) return;
       const id = 'emp_' + Date.now();
       state.employees.push({ id, name, code });
-      state.weeks.forEach(w => { w.entries[id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false }; });
+      state.weeks.forEach(w => {
+        w.entries = w.entries || {};
+        w.entries[id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
+      });
       document.getElementById('emp-name-input').value = '';
       document.getElementById('emp-code-input').value = '';
       persistState(true); renderAll();
@@ -1642,9 +1704,7 @@
       setVal('rule-ext-others', r.extraOthersRate);
       setVal('rule-ratio', r.substitutionRatio);
       const hint = document.getElementById('rules-week-scope-hint');
-      if (hint && targetWeek) {
-        hint.textContent = `Editing rules for: ${targetWeek.label} (${targetWeek.startDate} - ${targetWeek.endDate})`;
-      }
+      if (hint && targetWeek) hint.textContent = `Editing rules for: ${targetWeek.label} (${targetWeek.startDate} - ${targetWeek.endDate})`;
 
       const summaryBox = document.getElementById('rules-summary-box');
       if (summaryBox) {
@@ -1738,10 +1798,12 @@
 
     function downloadJsonBackup() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'golden_tech_backup.json';
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function restoreJsonBackup(e) {
@@ -1752,30 +1814,57 @@
         try {
           const p = JSON.parse(reader.result);
           if (p && Array.isArray(p.employees) && Array.isArray(p.weeks)) {
-            state = p; persistState(true); renderAll(); showToast('ব্যাকআপ রিস্টোর হয়েছে', 'success');
+            state = { ...createDefaultState(), ...p };
+            state.weeks = pruneExtraWeeks(state.weeks);
+            persistState(true); renderAll(); showToast('ব্যাকআপ রিস্টোর হয়েছে', 'success');
           }
         } catch (_err) { showToast('Invalid JSON', 'error'); }
       };
       reader.readAsText(f);
+      e.target.value = '';
     }
 
     function exportCurrentCSV() {
-      const s = computeSummary(getActiveWeek());
-      const lines = ['Employee,Code,Leads,Target,Actual,Bonus'];
-      s.rows.forEach(r => lines.push(`"${r.emp.name}","${r.emp.code}",${r.leads},${r.target.toFixed(1)},${r.actual.toFixed(1)},${r.bonus}`));
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      const week = getActiveWeek();
+      if (!week) return;
+      const s = computeSummary(week);
+      const lines = ['Employee,Code,Leads,Target,Actual,Status,Bonus'];
+      s.rows.forEach(r => lines.push([
+        csvCell(r.emp.name),
+        csvCell(r.emp.code),
+        r.leads,
+        r.target.toFixed(1),
+        r.actual.toFixed(1),
+        csvCell(r.qualified ? 'Achieved' : 'Unachieved'),
+        r.bonus
+      ].join(',')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'sales_bonus.csv';
+      a.href = url;
+      a.download = `${week.id}_sales_bonus.csv`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function toggleLanguage() { lang = lang === 'bn' ? 'en' : 'bn'; renderAll(); }
 
     function openResetConfirm() {
       if (isViewOnly) return;
+      const modal = document.getElementById('reset-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeResetConfirm() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function confirmResetDefaults() {
+      if (isViewOnly) return;
+      closeResetConfirm();
       state = createDefaultState();
-      activeWeekId = state.weeks[0]?.id || null;
+      activeWeekId = state.weeks[2]?.id || state.weeks[0]?.id || null;
       viewMonthlySummary = false;
       activePage = 'dashboard';
       persistState(true); renderAll(); showToast('ডিফল্ট ডাটায় রিসেট হয়েছে', 'success');
@@ -1804,9 +1893,6 @@
 
     function renderAll() {
       if (!state) return;
-      if (syncApprovedReportsToWeeks()) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
-      }
       const week = getActiveWeek();
       if (week) { activeWeekId = week.id; calYear = week.year; calMonth = week.month; }
       if (isViewOnly && (activePage === 'rules' || activePage === 'employees' || activePage === 'access-links')) {
@@ -1847,8 +1933,6 @@
       loadState();
       renderAll();
       manualSyncCloud(false);
-      // Keep Admin and View-Only panels synchronized in real time every 5 seconds.
-      // Skip re-rendering while the user is actively editing Rules or Announcements.
       setInterval(() => {
         if (activePage === 'rules' || activePage === 'announcements') return;
         manualSyncCloud(false);
