@@ -292,13 +292,15 @@
             <table class="w-full text-left border-collapse text-sm tabular-nums">
               <thead>
                 <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                  <th class="py-3 px-4">Employee</th>
-                  <th class="py-3 px-3 text-center">Leads</th>
-                  <th class="py-3 px-3 text-right">Target</th>
-                  <th class="py-3 px-3 text-center">TU</th>
-                  <th class="py-3 px-3 text-center">Others</th>
-                  <th class="py-3 px-3 text-right">Actual</th>
-                  <th class="py-3 px-3 text-center">Status</th>
+                  <th class="py-3 px-4">Employee Name</th>
+                  <th class="py-3 px-3 text-center">Leads Assigned</th>
+                  <th class="py-3 px-3 text-right">Target TU</th>
+                  <th class="py-3 px-3 text-right">Target Others</th>
+                  <th class="py-3 px-3 text-right">Total Target</th>
+                  <th class="py-3 px-3 text-center">Actual TU</th>
+                  <th class="py-3 px-3 text-center">Actual Others</th>
+                  <th class="py-3 px-3 text-right">Actual Total</th>
+                  <th class="py-3 px-3 text-center">Target Status</th>
                   <th class="py-3 px-4 text-right">Bonus (BDT)</th>
                 </tr>
               </thead>
@@ -306,6 +308,7 @@
             </table>
           </div>
         </div>
+        <div id="weekly-requirement-banner" class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 shadow-xs"></div>
       </section>
 
       <!-- PAGE 4: MONTHLY SUMMARY -->
@@ -505,6 +508,7 @@
     let lockedRole = 'admin';
     let activePage = 'dashboard';
     let activeWeekId = null;
+    let rulesSelectedWeekId = null;
     let viewMonthlySummary = false;
     let calYear = 2026;
     let calMonth = 11;
@@ -709,6 +713,22 @@
             }
           });
         }
+        // Pre-populate Dec 2026 Week 3 from the provided weekly report snapshot.
+        if (year === 2026 && month === 11 && idx === 2) {
+          const w3Seed = {
+            emp_112: { leads: 0, actualTu: 0, actualOthers: 0 },
+            emp_113: { leads: 18, actualTu: 0, actualOthers: 0 },
+            emp_115: { leads: 18, actualTu: 1, actualOthers: 3 },
+            emp_116: { leads: 0, actualTu: 0, actualOthers: 0 },
+            emp_117: { leads: 17, actualTu: 1, actualOthers: 1 },
+            emp_118: { leads: 13, actualTu: 1, actualOthers: 0 }
+          };
+          Object.keys(w3Seed).forEach(empId => {
+            if (entries[empId]) {
+              entries[empId] = { ...entries[empId], ...w3Seed[empId] };
+            }
+          });
+        }
         return { id: `wk_${year}_${mm}_${idx + 1}`, year, month, label: r.label, startDate: r.start, endDate: r.end, entries };
       });
     }
@@ -722,6 +742,7 @@
         weeks,
         notice: { message: 'সাপ্তাহিক রিপোর্ট ও টার্গেট সময়মতো জমা দিন।', published: true },
         reports: [],
+        deletedReportIds: [],
         updatedAt: new Date().toISOString()
       };
     }
@@ -735,6 +756,7 @@
             state = { ...createDefaultState(), ...p };
             state.weeks = pruneExtraWeeks(state.weeks);
             if (!Array.isArray(state.reports)) state.reports = [];
+            if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
             // Backfill Dec 2026 Week 1 if it currently has only zero values.
             const w1 = state.weeks.find(w => w.id === 'wk_2026_12_1');
             if (w1 && w1.entries) {
@@ -771,6 +793,24 @@
                 });
               }
             }
+            // Backfill Dec 2026 Week 3 if it currently has only zero values.
+            const w3 = state.weeks.find(w => w.id === 'wk_2026_12_3');
+            if (w3 && w3.entries) {
+              const hasAnyW3Data = Object.values(w3.entries).some(e => (Number(e?.leads) || 0) > 0 || (Number(e?.actualTu) || 0) > 0 || (Number(e?.actualOthers) || 0) > 0);
+              if (!hasAnyW3Data) {
+                const w3Seed = {
+                  emp_112: { leads: 0, actualTu: 0, actualOthers: 0 },
+                  emp_113: { leads: 18, actualTu: 0, actualOthers: 0 },
+                  emp_115: { leads: 18, actualTu: 1, actualOthers: 3 },
+                  emp_116: { leads: 0, actualTu: 0, actualOthers: 0 },
+                  emp_117: { leads: 17, actualTu: 1, actualOthers: 1 },
+                  emp_118: { leads: 13, actualTu: 1, actualOthers: 0 }
+                };
+                Object.keys(w3Seed).forEach(empId => {
+                  w3.entries[empId] = { ...(w3.entries[empId] || { approved: false, delivered: false }), ...w3Seed[empId] };
+                });
+              }
+            }
             return;
           }
         }
@@ -804,15 +844,64 @@
           state.localDirty = false;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
           if (el) el.textContent = 'Supabase Live';
-          return true;
+        } else {
+          if (el) el.textContent = 'Saved Locally';
         }
-        if (el) el.textContent = 'Saved Locally';
-        return false;
       } catch (_err) {
         const el = document.getElementById('cloud-status-text');
         if (el) el.textContent = 'Saved Locally';
-        return false;
       }
+    }
+
+    function mergeReportLists(listA, listB, deletedIds) {
+      const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds : []);
+      const approvedIds = new Set();
+      [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])].forEach(r => {
+        if (r && r.id && r.status === 'approved') approvedIds.add(r.id);
+      });
+      const mergedMap = new Map();
+      [...(Array.isArray(listA) ? listA : []), ...(Array.isArray(listB) ? listB : [])].forEach(r => {
+        if (!r || !r.id) return;
+        // Never drop an approved report even if a stale delete ID is present.
+        if (deletedSet.has(r.id) && !approvedIds.has(r.id)) return;
+        const existing = mergedMap.get(r.id);
+        if (!existing) {
+          mergedMap.set(r.id, r);
+          return;
+        }
+        const existingTs = Date.parse(existing.updatedAt || existing.at || '') || 0;
+        const nextTs = Date.parse(r.updatedAt || r.at || '') || 0;
+        if (nextTs >= existingTs) {
+          mergedMap.set(r.id, r);
+        }
+      });
+      return Array.from(mergedMap.values()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    }
+
+    // Reconcile any approved reports that have not yet been added to their target week's entries.
+    function syncApprovedReportsToWeeks() {
+      if (!state || !Array.isArray(state.reports) || !Array.isArray(state.weeks)) return false;
+      let changed = false;
+      const fallbackWeek = getActiveWeek() || state.weeks[0];
+      state.reports.forEach(rep => {
+        if (!rep || rep.status !== 'approved' || rep.appliedToWeek) return;
+        const week = state.weeks.find(w => w.id === rep.weekId) || fallbackWeek;
+        const empId = rep.empId || state.employees.find(e => rep.name && rep.name.includes(e.code))?.id || state.employees[0]?.id;
+        if (week && empId) {
+          week.entries = week.entries || {};
+          const prev = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
+          week.entries[empId] = {
+            ...prev,
+            leads: (Number(prev.leads) || 0) + (Number(rep.leads) || 0),
+            actualTu: (Number(prev.actualTu) || 0) + (Number(rep.tu) || 0),
+            actualOthers: (Number(prev.actualOthers) || 0) + (Number(rep.others) || 0)
+          };
+          rep.appliedToWeek = true;
+          rep.appliedWeekId = week.id;
+          changed = true;
+        }
+      });
+      return changed;
     }
 
     async function manualSyncCloud(feedback = false) {
@@ -826,20 +915,23 @@
           const base = createDefaultState();
           const localReports = Array.isArray(state?.reports) ? state.reports : [];
           const cloudReports = Array.isArray(rows[0].payload.reports) ? rows[0].payload.reports : [];
-          const mergedMap = new Map();
-          [...localReports, ...cloudReports].forEach(r => {
-            if (r && r.id && !mergedMap.has(r.id)) mergedMap.set(r.id, r);
-          });
-          const mergedReports = Array.from(mergedMap.values()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-          const hasLocalOnlyReports = localReports.some(r => r && r.id && !cloudReports.some(cr => cr && cr.id === r.id));
+          const localDeleted = Array.isArray(state?.deletedReportIds) ? state.deletedReportIds : [];
+          const cloudDeleted = Array.isArray(rows[0].payload.deletedReportIds) ? rows[0].payload.deletedReportIds : [];
+          const mergedDeleted = Array.from(new Set([...localDeleted, ...cloudDeleted])).slice(-300);
+          const mergedReports = mergeReportLists(localReports, cloudReports, mergedDeleted);
+          const hasLocalOnlyReports = localReports.some(r => r && r.id && !mergedDeleted.includes(r.id) && !cloudReports.some(cr => cr && cr.id === r.id));
 
           const localTs = Date.parse(state?.updatedAt || '') || 0;
           const cloudTs = Date.parse(rows[0].updated_at || rows[0].payload.updatedAt || '') || 0;
           const localIsNewer = Boolean(state?.localDirty) || (localTs > 0 && localTs >= cloudTs);
 
           if (localIsNewer) {
+            state.deletedReportIds = mergedDeleted;
             state.reports = mergedReports;
             state.weeks = pruneExtraWeeks(state.weeks);
+            if (syncApprovedReportsToWeeks()) {
+              state.updatedAt = new Date().toISOString();
+            }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
             pushCloud();
           } else {
@@ -849,11 +941,19 @@
               rules: { ...base.rules, ...(rows[0].payload.rules || {}) },
               notice: { ...base.notice, ...(rows[0].payload.notice || {}) },
               reports: mergedReports,
+              deletedReportIds: mergedDeleted,
               localDirty: false
             };
             state.weeks = pruneExtraWeeks(state.weeks);
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
-            if (hasLocalOnlyReports) pushCloud();
+            if (syncApprovedReportsToWeeks()) {
+              state.updatedAt = new Date().toISOString();
+              state.localDirty = true;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
+              pushCloud();
+            } else {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
+              if (hasLocalOnlyReports) pushCloud();
+            }
           }
           const el = document.getElementById('cloud-status-text');
           if (el) el.textContent = 'Supabase Live';
@@ -875,7 +975,15 @@
 
     function getRulesForWeek(week) {
       const globalRules = { ...DEFAULT_RULES, ...(state?.rules || {}) };
-      return (week && week.rules && typeof week.rules === 'object') ? { ...globalRules, ...week.rules } : globalRules;
+      if (!week || !week.rules || typeof week.rules !== 'object') return globalRules;
+      return {
+        tuPercent: week.rules.tuPercent ?? globalRules.tuPercent,
+        othersPercent: week.rules.othersPercent ?? globalRules.othersPercent,
+        baseBonus: week.rules.baseBonus ?? globalRules.baseBonus,
+        extraTuRate: week.rules.extraTuRate ?? globalRules.extraTuRate,
+        extraOthersRate: week.rules.extraOthersRate ?? globalRules.extraOthersRate,
+        substitutionRatio: week.rules.substitutionRatio ?? globalRules.substitutionRatio
+      };
     }
 
     function calcRow(entry, rules) {
@@ -893,7 +1001,7 @@
       const extraOthers = qualified ? Math.max(0, actualOthers - effOthers) : 0;
       const bonus = qualified ? (rules.baseBonus + extraTu * rules.extraTuRate + extraOthers * rules.extraOthersRate) : 0;
       const pct = target > 0 ? (actual / target) * 100 : 0;
-      return { leads, target, actualTu, actualOthers, actual, qualified, bonus, pct };
+      return { leads, targetTu, targetOthers, target, actualTu, actualOthers, actual, qualified, bonus, pct };
     }
 
     function computeSummary(week) {
@@ -1028,7 +1136,7 @@
           <div class="flex flex-col items-center min-w-0">
             ${iconHtml}
             <div class="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-full text-center">${escapeHtml(item.emp.name)}</div>
-            <div class="text-[11px] font-semibold ${item.qualified ? 'text-emerald-700' : 'text-amber-700'} tabular-nums mb-2">${item.pct.toFixed(1)}%</div>
+            <div class="text-[11px] font-semibold ${item.qualified ? 'text-emerald-700' : 'text-amber-700'} tabular-nums mb-2">${Math.min(100, item.pct).toFixed(1)}%</div>
             <div class="w-full ${cardStyle} rounded-t-2xl border flex flex-col items-center justify-center px-2">
               <span class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">#${rank}</span>
               <span class="text-[11px] sm:text-xs font-medium text-slate-600 tabular-nums mt-0.5">${item.bonus.toLocaleString()} BDT</span>
@@ -1051,7 +1159,7 @@
               <div class="truncate"><span class="text-sm font-bold text-slate-900">${escapeHtml(r.emp.name)}</span><span class="text-xs text-slate-400 ml-1.5">(${escapeHtml(r.emp.code)})</span></div>
             </div>
             <div class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm tabular-nums shrink-0">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${r.qualified?'bg-emerald-100 text-emerald-700':'bg-rose-100/90 text-rose-600'}">${r.pct.toFixed(1)}%</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${r.qualified?'bg-emerald-100 text-emerald-700':'bg-rose-100/90 text-rose-600'}">${Math.min(100, r.pct).toFixed(1)}%</span>
               <span class="text-slate-500">Actual <strong class="text-slate-700">${r.actual.toFixed(1)}</strong></span>
               <span class="font-extrabold text-amber-700 min-w-[64px] text-right">${r.bonus.toLocaleString()} BDT</span>
             </div>
@@ -1104,21 +1212,75 @@
     }
 
     function renderWeeklyPage(week, summary) {
+      const rules = getRulesForWeek(week);
+      const minLeads = 100;
+      const totalPct = (Number(rules.tuPercent) || 0) + (Number(rules.othersPercent) || 0);
+      const reqTuAtMin = (minLeads * (Number(rules.tuPercent) || 0)) / 100;
+      const reqOthersAtMin = (minLeads * (Number(rules.othersPercent) || 0)) / 100;
+      const reqTotalAtMin = reqTuAtMin + reqOthersAtMin;
+
+      const banner = document.getElementById('weekly-requirement-banner');
+      if (banner) {
+        banner.innerHTML = `
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm font-bold text-slate-800 tabular-nums">
+            <span>Min Leads: <span class="text-amber-800">${minLeads}</span></span>
+            <span>TU: <span class="text-amber-800">${rules.tuPercent}% (${reqTuAtMin.toFixed(1)})</span></span>
+            <span>Others: <span class="text-amber-800">${rules.othersPercent}% (${reqOthersAtMin.toFixed(1)})</span></span>
+            <span>Total Target: <span class="text-amber-900">${totalPct}% (${reqTotalAtMin.toFixed(1)})</span></span>
+          </div>
+        `;
+      }
+
       const readonlyAttr = isViewOnly ? 'disabled aria-readonly="true"' : '';
       const inputClass = isViewOnly
         ? 'w-20 px-2 py-1 rounded border border-slate-200 bg-slate-100 text-slate-600 text-center cursor-not-allowed'
         : 'w-20 px-2 py-1 rounded border border-slate-300 bg-white text-slate-900 text-center';
-      document.getElementById('weekly-tbody').innerHTML = summary.rows.map(r => `
+      document.getElementById('weekly-tbody').innerHTML = summary.rows.map(r => {
+        const leadPct = Math.min(100, Math.max(0, ((Number(r.leads) || 0) / minLeads) * 100));
+        const tuPct = r.targetTu > 0 ? Math.min(100, Math.max(0, (r.actualTu / r.targetTu) * 100)) : 0;
+        const othersPct = r.targetOthers > 0 ? Math.min(100, Math.max(0, (r.actualOthers / r.targetOthers) * 100)) : 0;
+        const leadBarColor = (Number(r.leads) || 0) >= minLeads ? 'bg-emerald-500' : 'bg-sky-500';
+        const tuBarColor = tuPct >= 100 ? 'bg-emerald-500' : 'bg-amber-500';
+        const othersBarColor = othersPct >= 100 ? 'bg-emerald-500' : 'bg-indigo-500';
+
+        return `
         <tr>
           <td class="py-3 px-4 font-semibold">${escapeHtml(r.emp.name)} (${escapeHtml(r.emp.code)})</td>
           <td class="py-3 px-3 text-center"><input type="number" min="0" value="${r.leads}" ${readonlyAttr} onchange="updateEntry('${r.emp.id}','leads',this.value)" class="${inputClass}" /></td>
-          <td class="py-3 px-3 text-right">${r.target.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right">${r.targetTu.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right">${r.targetOthers.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right font-semibold">${r.target.toFixed(1)}</td>
           <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualTu}" ${readonlyAttr} onchange="updateEntry('${r.emp.id}','actualTu',this.value)" class="${inputClass}" /></td>
           <td class="py-3 px-3 text-center"><input type="number" min="0" step="0.5" value="${r.actualOthers}" ${readonlyAttr} onchange="updateEntry('${r.emp.id}','actualOthers',this.value)" class="${inputClass}" /></td>
           <td class="py-3 px-3 text-right font-bold">${r.actual.toFixed(1)}</td>
           <td class="py-3 px-3 text-center">${r.qualified ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Achieved</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">Unachieved</span>'}</td>
           <td class="py-3 px-4 text-right font-extrabold text-amber-800">${r.bonus.toLocaleString()}</td>
-        </tr>`).join('');
+        </tr>
+        <tr class="bg-slate-50/70">
+          <td colspan="10" class="px-4 py-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-[11px] font-semibold text-slate-600">
+              <div class="flex items-center gap-2">
+                <span class="w-24 shrink-0">Leads: ${r.leads}/${minLeads}</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full ${leadBarColor} transition-all duration-300" style="width:${leadPct.toFixed(1)}%"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-24 shrink-0">TU: ${tuPct.toFixed(0)}%</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full ${tuBarColor} transition-all duration-300" style="width:${tuPct.toFixed(1)}%"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-24 shrink-0">Others: ${othersPct.toFixed(0)}%</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full ${othersBarColor} transition-all duration-300" style="width:${othersPct.toFixed(1)}%"></div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
     }
 
     function updateEntry(empId, field, val) {
@@ -1216,8 +1378,7 @@
       const leads = Math.max(0, Number(document.getElementById('rep-leads').value) || 0);
       const tu = Math.max(0, Number(document.getElementById('rep-tu').value) || 0);
       const others = Math.max(0, Number(document.getElementById('rep-others').value) || 0);
-      const notes = (document.getElementById('rep-notes').value || '').trim();
-      const week = getActiveWeek();
+      const nowIso = new Date().toISOString();
       const newReport = {
         id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         empId: selectedEmp?.id || null,
@@ -1229,10 +1390,11 @@
         others,
         notes,
         status: 'pending',
-        at: new Date().toISOString()
+        at: nowIso,
+        updatedAt: nowIso
       };
 
-      // Merge latest cloud reports before saving so concurrent submissions never overwrite each other.
+      // Merge latest cloud reports while respecting deletedReportIds and newest status updates.
       try {
         const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${SB_ROW}&select=payload`, {
           headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
@@ -1240,11 +1402,10 @@
         if (res.ok) {
           const rows = await res.json();
           const cloudReports = Array.isArray(rows?.[0]?.payload?.reports) ? rows[0].payload.reports : [];
-          const mergedMap = new Map();
-          [newReport, ...(Array.isArray(state.reports) ? state.reports : []), ...cloudReports].forEach(r => {
-            if (r && r.id && !mergedMap.has(r.id)) mergedMap.set(r.id, r);
-          });
-          state.reports = Array.from(mergedMap.values()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+          const cloudDeleted = Array.isArray(rows?.[0]?.payload?.deletedReportIds) ? rows[0].payload.deletedReportIds : [];
+          const localDeleted = Array.isArray(state.deletedReportIds) ? state.deletedReportIds : [];
+          state.deletedReportIds = Array.from(new Set([...localDeleted, ...cloudDeleted])).slice(-300);
+          state.reports = mergeReportLists([newReport, ...(Array.isArray(state.reports) ? state.reports : [])], cloudReports, state.deletedReportIds);
         } else {
           state.reports = [newReport, ...(Array.isArray(state.reports) ? state.reports : [])];
         }
@@ -1263,17 +1424,23 @@
       const rep = state.reports.find(r => r.id === reportId);
       if (!rep) return;
       rep.status = decision;
+      rep.updatedAt = new Date().toISOString();
       if (decision === 'approved') {
-        const week = state.weeks.find(w => w.id === rep.weekId) || getActiveWeek();
-        const empId = rep.empId || state.employees[0]?.id;
-        if (week && empId) {
-          const prev = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
-          week.entries[empId] = {
-            ...prev,
-            leads: (Number(prev.leads) || 0) + (Number(rep.leads) || 0),
-            actualTu: (Number(prev.actualTu) || 0) + (Number(rep.tu) || 0),
-            actualOthers: (Number(prev.actualOthers) || 0) + (Number(rep.others) || 0)
-          };
+        if (!rep.appliedToWeek) {
+          const week = state.weeks.find(w => w.id === rep.weekId) || getActiveWeek();
+          const empId = rep.empId || state.employees.find(e => rep.name && rep.name.includes(e.code))?.id || state.employees[0]?.id;
+          if (week && empId) {
+            week.entries = week.entries || {};
+            const prev = week.entries[empId] || { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
+            week.entries[empId] = {
+              ...prev,
+              leads: (Number(prev.leads) || 0) + (Number(rep.leads) || 0),
+              actualTu: (Number(prev.actualTu) || 0) + (Number(rep.tu) || 0),
+              actualOthers: (Number(prev.actualOthers) || 0) + (Number(rep.others) || 0)
+            };
+            rep.appliedToWeek = true;
+            rep.appliedWeekId = week.id;
+          }
         }
         showToast('Report Approved & Weekly Targets-এ যুক্ত হয়েছে', 'success');
       } else {
@@ -1285,8 +1452,19 @@
 
     function deleteReport(reportId) {
       if (isViewOnly) return;
+      const target = Array.isArray(state.reports) ? state.reports.find(r => r.id === reportId) : null;
+      if (target && target.status === 'approved') {
+        showToast('Approved রিপোর্ট ডিলিট বা রিমুভ করা যাবে না', 'info');
+        return;
+      }
+      if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
+      if (!state.deletedReportIds.includes(reportId)) {
+        state.deletedReportIds.push(reportId);
+      }
       state.reports = state.reports.filter(r => r.id !== reportId);
-      persistState(true); renderAll();
+      persistState(true);
+      renderAll();
+      showToast('রিপোর্ট স্থায়ীভাবে ডিলিট হয়েছে', 'info');
     }
 
     function renderReportsPage() {
@@ -1317,7 +1495,10 @@
         const actions = !isViewOnly ? `<div class="flex items-center justify-end gap-1.5">
           ${status !== 'approved' ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Approve</button>` : ''}
           ${status !== 'rejected' ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer">Reject</button>` : ''}
-          <button type="button" onclick="deleteReport('${escapeHtml(r.id)}')" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+          ${status !== 'approved'
+            ? `<button type="button" onclick="deleteReport('${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer" title="Delete Report"><i class="fa-solid fa-trash"></i></button>`
+            : `<span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold" title="Approved report is locked"><i class="fa-solid fa-lock mr-1"></i>Locked</span>`
+          }
         </div>` : '<span class="text-[11px] text-slate-400">Submitted</span>';
 
         return `<tr class="hover:bg-slate-50">
@@ -1437,20 +1618,27 @@
       const sel = document.getElementById('rules-week-select');
       const activeWeek = getActiveWeek();
       const sortedWeeks = pruneExtraWeeks(state.weeks);
-      if (sel) {
-        const prev = sel.value;
-        sel.innerHTML = sortedWeeks.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.label)} (${escapeHtml(w.startDate)})${w.rules ? ' ★' : ''}</option>`).join('');
-        if (prev && sortedWeeks.some(w => w.id === prev)) sel.value = prev;
+      if (!rulesSelectedWeekId || !sortedWeeks.some(w => w.id === rulesSelectedWeekId)) {
+        rulesSelectedWeekId = activeWeek?.id || sortedWeeks[0]?.id || '';
       }
-      const targetWeek = state.weeks.find(w => w.id === sel?.value) || activeWeek;
+      if (sel) {
+        sel.innerHTML = sortedWeeks.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.label)} (${escapeHtml(w.startDate)})${w.rules ? ' ★' : ''}</option>`).join('');
+        sel.value = rulesSelectedWeekId;
+      }
+      const targetWeek = state.weeks.find(w => w.id === rulesSelectedWeekId) || activeWeek;
       const r = getRulesForWeek(targetWeek);
       document.getElementById('rules-custom-badge')?.classList.toggle('hidden', !targetWeek?.rules);
-      document.getElementById('rule-tu').value = r.tuPercent;
-      document.getElementById('rule-others').value = r.othersPercent;
-      document.getElementById('rule-base').value = r.baseBonus;
-      document.getElementById('rule-ext-tu').value = r.extraTuRate;
-      document.getElementById('rule-ext-others').value = r.extraOthersRate;
-      document.getElementById('rule-ratio').value = r.substitutionRatio;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+      setVal('rule-tu', r.tuPercent);
+      setVal('rule-others', r.othersPercent);
+      setVal('rule-base', r.baseBonus);
+      setVal('rule-ext-tu', r.extraTuRate);
+      setVal('rule-ext-others', r.extraOthersRate);
+      setVal('rule-ratio', r.substitutionRatio);
+      const hint = document.getElementById('rules-week-scope-hint');
+      if (hint && targetWeek) {
+        hint.textContent = `Editing rules for: ${targetWeek.label} (${targetWeek.startDate} - ${targetWeek.endDate})`;
+      }
 
       const summaryBox = document.getElementById('rules-summary-box');
       if (summaryBox) {
@@ -1465,37 +1653,66 @@
               <li><strong>TU টার্গেট:</strong> মোট লিডের <strong>${r.tuPercent}%</strong> (যেমন: ১০০ লিডে ${(100 * r.tuPercent / 100).toFixed(1)} TU)।</li>
               <li><strong>Others টার্গেট:</strong> মোট লিডের <strong>${r.othersPercent}%</strong> (যেমন: ১০০ লিডে ${(100 * r.othersPercent / 100).toFixed(1)} Others)।</li>
               <li><strong>Substitution (ঘাটতি পূরণ) রুল:</strong> TU টার্গেটে ঘাটতি থাকলে প্রতি <strong>1.0</strong> TU ঘাটতির জন্য অতিরিক্ত <strong>${r.substitutionRatio}</strong> টি Others সেল করতে হবে।</li>
-              <li><strong>Base Bonus:</strong> ১০০+ লিডসহ টার্গেট পূরণ করলে বেস বোনাস <strong>${Number(r.baseBonus).toLocaleString()} BDT</strong>।</li>
-              <li><strong>Extra Sales Bonus:</strong> টার্গেটের বাইরে প্রতি অতিরিক্ত TU সেলের জন্য <strong>${r.extraTuRate} BDT</strong> এবং প্রতি অতিরিক্ত Others সেলের জন্য <strong>${r.extraOthersRate} BDT</strong>।</li>
-              <li><strong>Status নিয়ম:</strong> টার্গেট ও ১০০+ লিড পূরণ হলে <strong>Achieved</strong>, নতুবা <strong>Unachieved</strong>।</li>
+              <li><strong>Base Bonus:</strong> শর্ত পূরণ করে <strong>Achieved</strong> হলে বেস বোনাস <strong>${r.baseBonus} BDT</strong>।</li>
+              <li><strong>Extra Sales Rate:</strong> টার্গেটের অতিরিক্ত প্রতি <strong>1.0</strong> TU-এর জন্য <strong>${r.extraTuRate} BDT</strong> এবং প্রতি <strong>1.0</strong> Others-এর জন্য <strong>${r.extraOthersRate} BDT</strong>।</li>
+              <li><strong>Status ও রিপোর্ট লক:</strong> শুধুমাত্র <strong>Achieved</strong> / <strong>Unachieved</strong> দেখানো হবে। <strong>Approved</strong> রিপোর্ট স্থায়ীভাবে লক থাকবে এবং ডিলিট হবে না।</li>
             </ul>
-          </div>
-        `;
+          </div>`;
       }
     }
 
-    function onRulesWeekChange() { renderRulesPage(); }
+    function onRulesWeekChange() {
+      const sel = document.getElementById('rules-week-select');
+      if (!sel || !sel.value) return;
+      rulesSelectedWeekId = sel.value;
+      const selectedWeek = state.weeks.find(w => w.id === rulesSelectedWeekId);
+      if (selectedWeek) {
+        activeWeekId = selectedWeek.id;
+        calYear = selectedWeek.year;
+        calMonth = selectedWeek.month;
+      }
+      renderWeekTabs();
+      renderRulesPage();
+    }
 
     function saveRules(asGlobalDefault = false) {
       if (isViewOnly) return;
-      const updated = {
-        tuPercent: Math.max(0, Number(document.getElementById('rule-tu').value) || 0),
-        othersPercent: Math.max(0, Number(document.getElementById('rule-others').value) || 0),
-        baseBonus: Math.max(0, Number(document.getElementById('rule-base').value) || 0),
-        extraTuRate: Math.max(0, Number(document.getElementById('rule-ext-tu').value) || 0),
-        extraOthersRate: Math.max(0, Number(document.getElementById('rule-ext-others').value) || 0),
-        substitutionRatio: Math.max(0.1, Number(document.getElementById('rule-ratio').value) || 1.5)
+      const readNum = (id, fallback) => {
+        const raw = document.getElementById(id)?.value;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : fallback;
       };
-      const targetWeek = state.weeks.find(w => w.id === document.getElementById('rules-week-select')?.value) || getActiveWeek();
-      if (asGlobalDefault || !targetWeek) state.rules = updated;
-      else targetWeek.rules = updated;
-      persistState(true); renderAll(); showToast('রুলস সেভ হয়েছে', 'success');
+      const updated = {
+        tuPercent: Math.max(0, readNum('rule-tu', DEFAULT_RULES.tuPercent)),
+        othersPercent: Math.max(0, readNum('rule-others', DEFAULT_RULES.othersPercent)),
+        baseBonus: Math.max(0, readNum('rule-base', DEFAULT_RULES.baseBonus)),
+        extraTuRate: Math.max(0, readNum('rule-ext-tu', DEFAULT_RULES.extraTuRate)),
+        extraOthersRate: Math.max(0, readNum('rule-ext-others', DEFAULT_RULES.extraOthersRate)),
+        substitutionRatio: Math.max(0.1, readNum('rule-ratio', DEFAULT_RULES.substitutionRatio))
+      };
+      const targetWeekId = document.getElementById('rules-week-select')?.value || rulesSelectedWeekId;
+      const targetWeek = state.weeks.find(w => w.id === targetWeekId) || getActiveWeek();
+      if (asGlobalDefault || !targetWeek) {
+        state.rules = updated;
+      } else {
+        targetWeek.rules = updated;
+        rulesSelectedWeekId = targetWeek.id;
+      }
+      persistState(true);
+      renderAll();
+      showToast(asGlobalDefault ? 'ডিফল্ট রুলস সেভ হয়েছে' : `${targetWeek.label}-এর রুলস সেভ হয়েছে`, 'success');
     }
 
     function resetWeekRulesToDefault() {
       if (isViewOnly) return;
-      const targetWeek = state.weeks.find(w => w.id === document.getElementById('rules-week-select')?.value) || getActiveWeek();
-      if (targetWeek && targetWeek.rules) { delete targetWeek.rules; persistState(true); renderAll(); }
+      const targetWeekId = document.getElementById('rules-week-select')?.value || rulesSelectedWeekId;
+      const targetWeek = state.weeks.find(w => w.id === targetWeekId) || getActiveWeek();
+      if (targetWeek && targetWeek.rules) {
+        delete targetWeek.rules;
+        rulesSelectedWeekId = targetWeek.id;
+        persistState(true);
+        renderAll();
+      }
     }
 
     function renderLinksPage() {
@@ -1581,6 +1798,9 @@
 
     function renderAll() {
       if (!state) return;
+      if (syncApprovedReportsToWeeks()) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
+      }
       const week = getActiveWeek();
       if (week) { activeWeekId = week.id; calYear = week.year; calMonth = week.month; }
       if (isViewOnly && (activePage === 'rules' || activePage === 'employees' || activePage === 'access-links')) {
@@ -1621,6 +1841,12 @@
       loadState();
       renderAll();
       manualSyncCloud(false);
+      // Keep Admin and View-Only panels synchronized in real time every 5 seconds.
+      // Skip re-rendering the Rules form while the user is actively editing it.
+      setInterval(() => {
+        if (activePage === 'rules') return;
+        manualSyncCloud(false);
+      }, 5000);
     });
   </script>
 </body>
