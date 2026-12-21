@@ -273,8 +273,11 @@
           </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <h3 class="text-base font-bold text-slate-900 mb-3">Submitted Reports</h3>
-          <div id="reports-list" class="space-y-2.5"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-base font-bold text-slate-900">Submitted Reports</h3>
+            <span id="reports-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 Reports</span>
+          </div>
+          <div id="reports-list" class="overflow-x-auto"></div>
         </div>
       </section>
 
@@ -1055,7 +1058,8 @@
             <button type="button" onclick="setFlag('${r.emp.id}','approved',true)" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold cursor-pointer">Approve</button>
             <button type="button" onclick="setFlag('${r.emp.id}','delivered',true)" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Deliver</button>
           </div>` : ''}
-        </div>`).join('') : '<div class="text-slate-400 text-sm">এই সপ্তাহে কোনো অর্জনকারী নেই।</div>';
+        </div>
+      `).join('') : '<div class="text-slate-400 text-sm">এই সপ্তাহে কোনো অর্জনকারী নেই।</div>';
     }
 
     function setFlag(empId, key, val) {
@@ -1067,18 +1071,24 @@
     }
 
     function bulkApproveAllAchieved() {
+      if (isViewOnly) return;
       const week = getActiveWeek();
       computeSummary(week).rows.filter(r => r.qualified).forEach(r => { week.entries[r.emp.id].approved = true; });
-      persistState(true); renderAll(); showToast('সব অর্জনকারী অনুমোদিত হয়েছে', 'success');
+      persistState(true);
+      renderAll();
+      showToast('সব অর্জনকারী অনুমোদিত হয়েছে', 'success');
     }
 
     function releaseWeeklyBonusAll() {
+      if (isViewOnly) return;
       const week = getActiveWeek();
       computeSummary(week).rows.filter(r => r.qualified).forEach(r => { week.entries[r.emp.id].approved = true; week.entries[r.emp.id].delivered = true; });
-      persistState(true); renderAll(); showToast('সব বোনাস বিতরণ হয়েছে', 'success');
+      persistState(true);
+      renderAll();
+      showToast('সব বোনাস বিতরণ হয়েছে', 'success');
     }
 
-    function submitReportEntry() {
+    async function submitReportEntry() {
       const selectEl = document.getElementById('rep-emp-select');
       const selectedEmp = state.employees.find(e => e.id === selectEl?.value) || state.employees[0];
       const customName = (document.getElementById('rep-name').value || '').trim();
@@ -1088,11 +1098,40 @@
       const others = Math.max(0, Number(document.getElementById('rep-others').value) || 0);
       const notes = (document.getElementById('rep-notes').value || '').trim();
       const week = getActiveWeek();
-      state.reports.unshift({
-        id: 'rep_' + Date.now(), empId: selectedEmp?.id || null, weekId: week.id,
-        name, weekLabel: week.label, leads, tu, others, notes, status: 'pending', at: new Date().toISOString()
-      });
-      state.reports = state.reports.slice(0, 50);
+      const newReport = {
+        id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        empId: selectedEmp?.id || null,
+        weekId: week.id,
+        name,
+        weekLabel: week.label,
+        leads,
+        tu,
+        others,
+        notes,
+        status: 'pending',
+        at: new Date().toISOString()
+      };
+
+      // Merge latest cloud reports before saving so concurrent submissions never overwrite each other.
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${SB_ROW}&select=payload`, {
+          headers: { 'apikey': SB_KEY }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          const cloudReports = Array.isArray(rows?.[0]?.payload?.reports) ? rows[0].payload.reports : [];
+          const mergedMap = new Map();
+          [newReport, ...(Array.isArray(state.reports) ? state.reports : []), ...cloudReports].forEach(r => {
+            if (r && r.id && !mergedMap.has(r.id)) mergedMap.set(r.id, r);
+          });
+          state.reports = Array.from(mergedMap.values()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+        } else {
+          state.reports = [newReport, ...(Array.isArray(state.reports) ? state.reports : [])];
+        }
+      } catch (_err) {
+        state.reports = [newReport, ...(Array.isArray(state.reports) ? state.reports : [])];
+      }
+
       ['rep-name','rep-leads','rep-tu','rep-others','rep-notes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       persistState(true);
       renderAll();
@@ -1137,22 +1176,57 @@
         sel.innerHTML = state.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.code)})</option>`).join('');
         if (prev && state.employees.some(e => e.id === prev)) sel.value = prev;
       }
+
+      const reports = Array.isArray(state.reports) ? state.reports : [];
+      const countBadge = document.getElementById('reports-count-badge');
+      if (countBadge) countBadge.textContent = `${reports.length} Report${reports.length === 1 ? '' : 's'}`;
+
       const box = document.getElementById('reports-list');
-      box.innerHTML = state.reports.length ? state.reports.map(r => {
+      if (!reports.length) {
+        box.innerHTML = '<div class="text-xs text-slate-400 py-3">এখনও কোনো রিপোর্ট জমা দেওয়া হয়নি।</div>';
+        return;
+      }
+
+      const rowsHtml = reports.map((r, idx) => {
         const status = r.status || 'pending';
-        const badge = status === 'approved' ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Approved</span>'
-          : status === 'rejected' ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Rejected</span>'
-          : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending</span>';
-        const actions = !isViewOnly ? `<div class="flex items-center gap-2">
-          ${status !== 'approved' ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">Approve</button>` : ''}
-          ${status !== 'rejected' ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','rejected')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Reject</button>` : ''}
-          <button type="button" onclick="deleteReport('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
-        </div>` : '';
-        return `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div><strong>${escapeHtml(r.name)}</strong> • ${escapeHtml(r.weekLabel)} ${badge} ${r.notes ? `<div class="text-slate-600 mt-1">${escapeHtml(r.notes)}</div>` : ''}</div>
-          <div class="flex items-center gap-3 flex-wrap"><span class="font-bold tabular-nums">Leads: ${r.leads} | TU: ${r.tu} | Others: ${r.others}</span>${actions}</div>
-        </div>`;
-      }).join('') : '<div class="text-xs text-slate-400">এখনও কোনো রিপোর্ট জমা দেওয়া হয়নি।</div>';
+        const badge = status === 'approved'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Approved</span>'
+          : status === 'rejected'
+            ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Rejected</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending</span>';
+        const actions = !isViewOnly ? `<div class="flex items-center justify-end gap-1.5">
+          ${status !== 'approved' ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Approve</button>` : ''}
+          ${status !== 'rejected' ? `<button type="button" onclick="reviewReport('${escapeHtml(r.id)}','rejected')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer">Reject</button>` : ''}
+          <button type="button" onclick="deleteReport('${escapeHtml(r.id)}')" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+        </div>` : '<span class="text-[11px] text-slate-400">Submitted</span>';
+
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-xs text-slate-500 tabular-nums">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(r.name)}${r.notes ? `<div class="text-[11px] font-normal text-slate-500 mt-0.5">${escapeHtml(r.notes)}</div>` : ''}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(r.weekLabel)}</td>
+          <td class="py-2.5 px-3 text-center tabular-nums font-semibold">${Number(r.leads) || 0}</td>
+          <td class="py-2.5 px-3 text-center tabular-nums font-semibold">${Number(r.tu) || 0}</td>
+          <td class="py-2.5 px-3 text-center tabular-nums font-semibold">${Number(r.others) || 0}</td>
+          <td class="py-2.5 px-3 text-center">${badge}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${actions}</td>
+        </tr>`;
+      }).join('');
+
+      box.innerHTML = `<table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <thead>
+          <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+            <th class="py-2.5 px-3">#</th>
+            <th class="py-2.5 px-3">Employee</th>
+            <th class="py-2.5 px-3">Week</th>
+            <th class="py-2.5 px-3 text-center">Leads</th>
+            <th class="py-2.5 px-3 text-center">TU</th>
+            <th class="py-2.5 px-3 text-center">Others</th>
+            <th class="py-2.5 px-3 text-center">Status</th>
+            <th class="py-2.5 px-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">${rowsHtml}</tbody>
+      </table>`;
     }
 
     function renderNoticePage() {
