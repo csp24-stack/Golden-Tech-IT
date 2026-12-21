@@ -1371,6 +1371,11 @@
     }
 
     async function submitReportEntry() {
+      const week = getActiveWeek();
+      if (!week) {
+        showToast('কোনো সপ্তাহ সিলেক্ট করা নেই', 'error');
+        return;
+      }
       const selectEl = document.getElementById('rep-emp-select');
       const selectedEmp = state.employees.find(e => e.id === selectEl?.value) || state.employees[0];
       const customName = (document.getElementById('rep-name').value || '').trim();
@@ -1378,6 +1383,7 @@
       const leads = Math.max(0, Number(document.getElementById('rep-leads').value) || 0);
       const tu = Math.max(0, Number(document.getElementById('rep-tu').value) || 0);
       const others = Math.max(0, Number(document.getElementById('rep-others').value) || 0);
+      const notes = (document.getElementById('rep-notes')?.value || '').trim();
       const nowIso = new Date().toISOString();
       const newReport = {
         id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
