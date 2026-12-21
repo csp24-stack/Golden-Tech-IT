@@ -1842,9 +1842,9 @@
       renderAll();
       manualSyncCloud(false);
       // Keep Admin and View-Only panels synchronized in real time every 5 seconds.
-      // Skip re-rendering the Rules form while the user is actively editing it.
+      // Skip re-rendering while the user is actively editing Rules or Announcements.
       setInterval(() => {
-        if (activePage === 'rules') return;
+        if (activePage === 'rules' || activePage === 'announcements') return;
         manualSyncCloud(false);
       }, 5000);
     });
