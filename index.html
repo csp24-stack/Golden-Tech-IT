@@ -496,8 +496,8 @@
 
       <!-- PAGE 12: MY PROFILE -->
       <section id="page-profile" class="app-page hidden space-y-6">
-        <!-- Quick Employee Name / ID Switcher Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Quick Employee Name / ID Switcher Bar (Employee Panel Only) -->
+        <div id="prof-employee-switcher" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Quick Employee Switcher</h2>
             <p class="text-xs text-slate-500">Select an Employee Name or ID directly to view their profile and full history.</p>
@@ -578,7 +578,7 @@
                 <label for="prof-location" class="block text-xs font-bold text-slate-700 mb-1">Location</label>
                 <input type="text" id="prof-location" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold" placeholder="Khagrachari, Bangladesh" />
               </div>
-              <div>
+              <div id="prof-emp-link-wrap">
                 <label for="prof-emp-link" class="block text-xs font-bold text-slate-700 mb-1">Linked Employee Sheet</label>
                 <select id="prof-emp-link" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white"></select>
               </div>
@@ -590,42 +590,44 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-slate-900">Active Week Performance</h3>
-            <span id="profile-week-label" class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full"></span>
-          </div>
-          <div id="profile-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Full Target &amp; Bonus History</h3>
-              <p class="text-xs text-slate-500">All recorded weeks, target achievements, bonus payout status, and submitted reports for this employee.</p>
+        <div id="prof-employee-history-section" class="space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-extrabold text-slate-900">Active Week Performance</h3>
+              <span id="profile-week-label" class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full"></span>
             </div>
-            <div id="profile-lifetime-pills" class="flex flex-wrap items-center gap-2 text-xs font-bold tabular-nums"></div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
-              <thead>
-                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                  <th class="py-2.5 px-3">Week</th>
-                  <th class="py-2.5 px-3 text-center">Leads</th>
-                  <th class="py-2.5 px-3 text-right">Target</th>
-                  <th class="py-2.5 px-3 text-right">Actual (TU / Oth)</th>
-                  <th class="py-2.5 px-3 text-center">Status</th>
-                  <th class="py-2.5 px-3 text-right">Bonus (BDT)</th>
-                  <th class="py-2.5 px-3 text-center">Payout</th>
-                </tr>
-              </thead>
-              <tbody id="profile-history-tbody" class="divide-y divide-slate-200"></tbody>
-            </table>
+            <div id="profile-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums"></div>
           </div>
 
-          <div class="pt-3 border-t border-slate-100 space-y-3">
-            <h4 class="text-sm font-extrabold text-slate-900">Submitted Reports History</h4>
-            <div id="profile-reports-history" class="overflow-x-auto"></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Full Target &amp; Bonus History</h3>
+                <p class="text-xs text-slate-500">All recorded weeks, target achievements, bonus payout status, and submitted reports for this employee.</p>
+              </div>
+              <div id="profile-lifetime-pills" class="flex flex-wrap items-center gap-2 text-xs font-bold tabular-nums"></div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                    <th class="py-2.5 px-3">Week</th>
+                    <th class="py-2.5 px-3 text-center">Leads</th>
+                    <th class="py-2.5 px-3 text-right">Target</th>
+                    <th class="py-2.5 px-3 text-right">Actual (TU / Oth)</th>
+                    <th class="py-2.5 px-3 text-center">Status</th>
+                    <th class="py-2.5 px-3 text-right">Bonus (BDT)</th>
+                    <th class="py-2.5 px-3 text-center">Payout</th>
+                  </tr>
+                </thead>
+                <tbody id="profile-history-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-3">
+              <h4 class="text-sm font-extrabold text-slate-900">Submitted Reports History</h4>
+              <div id="profile-reports-history" class="overflow-x-auto"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -918,6 +920,15 @@
         deletedReportIds: [],
         appliedReportIds: [],
         employeeProfiles: {},
+        adminProfile: {
+          name: 'Golden Tech IT Admin',
+          title: 'System Administrator • Golden Tech IT',
+          phone: '',
+          email: '',
+          location: 'Khagrachari, Bangladesh',
+          bio: 'Admin control panel profile.',
+          photo: ''
+        },
         profile: {
           name: 'Ruisaw Marma',
           title: 'Sales Lead • Golden Tech IT',
@@ -991,6 +1002,9 @@
             if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
             if (!Array.isArray(state.appliedReportIds)) state.appliedReportIds = [];
             if (!state.employeeProfiles || typeof state.employeeProfiles !== 'object') state.employeeProfiles = {};
+            if (!state.adminProfile || typeof state.adminProfile !== 'object') {
+              state.adminProfile = createDefaultState().adminProfile;
+            }
             backfillDec2026Seeds(state);
             return;
           }
@@ -1139,6 +1153,9 @@
             ...(cloudPayload.employeeProfiles || {}),
             ...(state?.employeeProfiles || {})
           };
+          const mergedAdminProfile = (localIsNewer && state?.adminProfile)
+            ? { ...(cloudPayload.adminProfile || {}), ...(state.adminProfile || {}) }
+            : { ...(state?.adminProfile || {}), ...(cloudPayload.adminProfile || {}) };
           const mergedActiveProfile = (localIsNewer && state?.profile)
             ? { ...(cloudPayload.profile || {}), ...(state.profile || {}) }
             : { ...(state?.profile || {}), ...(cloudPayload.profile || {}) };
@@ -1160,6 +1177,7 @@
             state.appliedReportIds = mergedAppliedIds;
             state.reports = mergedReports;
             state.employeeProfiles = mergedProfiles;
+            state.adminProfile = mergedAdminProfile;
             state.profile = mergedActiveProfile;
             state.weeks = mergedWeeks;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
@@ -1171,6 +1189,7 @@
               rules: { ...base.rules, ...(cloudPayload.rules || {}) },
               notice: { ...base.notice, ...(cloudPayload.notice || {}) },
               employeeProfiles: mergedProfiles,
+              adminProfile: mergedAdminProfile,
               profile: mergedActiveProfile,
               weeks: mergedWeeks,
               reports: mergedReports,
@@ -2191,7 +2210,13 @@
       };
     }
 
+    function getAdminProfile() {
+      const defaults = createDefaultState().adminProfile;
+      return { ...defaults, ...(state?.adminProfile || {}) };
+    }
+
     function switchProfileEmployee(empId) {
+      if (isViewOnly === false) return;
       if (!empId || !state.employees.some(e => e.id === empId)) return;
       const defaults = createDefaultState().profile;
       const prev = { ...defaults, ...(state.profile || {}) };
@@ -2208,6 +2233,53 @@
     }
 
     function renderProfilePage(week, summary) {
+      const isAdminPanel = !isViewOnly;
+      document.getElementById('prof-employee-switcher')?.classList.toggle('hidden', isAdminPanel);
+      document.getElementById('prof-emp-link-wrap')?.classList.toggle('hidden', isAdminPanel);
+      document.getElementById('prof-employee-history-section')?.classList.toggle('hidden', isAdminPanel);
+
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (document.activeElement === el) return;
+        el.value = v || '';
+      };
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+      if (isAdminPanel) {
+        const adminProf = getAdminProfile();
+        setVal('prof-name', adminProf.name);
+        setVal('prof-title', adminProf.title);
+        setVal('prof-phone', adminProf.phone);
+        setVal('prof-email', adminProf.email);
+        setVal('prof-location', adminProf.location);
+        setVal('prof-bio', adminProf.bio);
+
+        const avatarEl = document.getElementById('profile-avatar');
+        const removePhotoBtn = document.getElementById('prof-remove-photo-btn');
+        if (avatarEl) {
+          if (adminProf.photo && typeof adminProf.photo === 'string' && adminProf.photo.startsWith('data:image/')) {
+            avatarEl.innerHTML = `<img src="${escapeHtml(adminProf.photo)}" alt="Admin Photo" class="w-full h-full object-cover" />`;
+            removePhotoBtn?.classList.remove('hidden');
+          } else {
+            avatarEl.textContent = getInitials(adminProf.name || 'AD');
+            removePhotoBtn?.classList.add('hidden');
+          }
+        }
+        setText('profile-display-name', adminProf.name || 'Golden Tech IT Admin');
+        setText('profile-display-role', adminProf.title || 'System Administrator • Golden Tech IT');
+        setText('profile-meta-code', 'ADMIN');
+        setText('profile-meta-phone', adminProf.phone || '—');
+        setText('profile-meta-location', adminProf.location || 'Khagrachari, BD');
+
+        const rolePill = document.getElementById('profile-role-pill');
+        if (rolePill) {
+          rolePill.textContent = 'Admin Panel';
+          rolePill.className = 'inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        }
+        return;
+      }
+
       const activeEmpId = getActiveProfileEmployeeId();
       const prof = getProfileForEmployee(activeEmpId);
       const optionsHtml = state.employees
@@ -2227,14 +2299,6 @@
       }
 
       const linkedEmp = state.employees.find(e => e.id === activeEmpId) || state.employees[0];
-      const setVal = (id, v) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (document.activeElement === el) return;
-        el.value = v || '';
-      };
-      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-
       setVal('prof-name', prof.name || linkedEmp?.name || '');
       setVal('prof-title', prof.title);
       setVal('prof-phone', prof.phone);
@@ -2261,10 +2325,8 @@
 
       const rolePill = document.getElementById('profile-role-pill');
       if (rolePill) {
-        rolePill.textContent = isViewOnly ? 'Employee Panel' : 'Admin Panel';
-        rolePill.className = isViewOnly
-          ? 'inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800'
-          : 'inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        rolePill.textContent = 'Employee Panel';
+        rolePill.className = 'inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
       }
 
       setText('profile-week-label', week ? `${week.label} (${week.startDate} - ${week.endDate})` : 'Active Week');
@@ -2390,6 +2452,24 @@
 
     function saveProfile() {
       const read = id => (document.getElementById(id)?.value || '').trim();
+      if (!isViewOnly) {
+        const currentAdmin = getAdminProfile();
+        state.adminProfile = {
+          name: read('prof-name') || currentAdmin.name || 'Golden Tech IT Admin',
+          title: read('prof-title') || currentAdmin.title || 'System Administrator • Golden Tech IT',
+          phone: read('prof-phone'),
+          email: read('prof-email'),
+          location: read('prof-location') || 'Khagrachari, Bangladesh',
+          bio: read('prof-bio'),
+          photo: currentAdmin.photo || ''
+        };
+        isUserEditingForm = false;
+        persistState(true);
+        renderAll();
+        showToast('Admin প্রোফাইল সেভ হয়েছে', 'success');
+        return;
+      }
+
       const targetEmpId = read('prof-emp-link') || getActiveProfileEmployeeId();
       const existingEmpProf = getProfileForEmployee(targetEmpId);
       const updated = {
@@ -2423,6 +2503,7 @@
         event.target.value = '';
         return;
       }
+      const isAdminPanel = !isViewOnly;
       const targetEmpId = (document.getElementById('prof-emp-link')?.value || '').trim() || getActiveProfileEmployeeId();
       const reader = new FileReader();
       reader.onload = () => {
@@ -2438,11 +2519,16 @@
             if (!ctx) throw new Error('Canvas unavailable');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-            const currentEmpProf = getProfileForEmployee(targetEmpId);
-            const updated = { ...currentEmpProf, photo: dataUrl, linkedEmployeeId: targetEmpId };
-            state.employeeProfiles = state.employeeProfiles || {};
-            state.employeeProfiles[targetEmpId] = updated;
-            state.profile = { ...updated };
+            if (isAdminPanel) {
+              const currentAdmin = getAdminProfile();
+              state.adminProfile = { ...currentAdmin, photo: dataUrl };
+            } else {
+              const currentEmpProf = getProfileForEmployee(targetEmpId);
+              const updated = { ...currentEmpProf, photo: dataUrl, linkedEmployeeId: targetEmpId };
+              state.employeeProfiles = state.employeeProfiles || {};
+              state.employeeProfiles[targetEmpId] = updated;
+              state.profile = { ...updated };
+            }
             persistState(true);
             renderAll();
             showToast('প্রোফাইল ফটো আপডেট হয়েছে', 'success');
@@ -2458,6 +2544,14 @@
     }
 
     function removeProfilePhoto() {
+      if (!isViewOnly) {
+        const currentAdmin = getAdminProfile();
+        state.adminProfile = { ...currentAdmin, photo: '' };
+        persistState(true);
+        renderAll();
+        showToast('Admin প্রোফাইল ফটো রিমুভ হয়েছে', 'info');
+        return;
+      }
       const targetEmpId = (document.getElementById('prof-emp-link')?.value || '').trim() || getActiveProfileEmployeeId();
       const currentEmpProf = getProfileForEmployee(targetEmpId);
       const updated = { ...currentEmpProf, photo: '', linkedEmployeeId: targetEmpId };
