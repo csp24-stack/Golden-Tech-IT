@@ -1159,15 +1159,20 @@
             .filter(id => !localReports.some(r => r && r.id === id && isRuisaw112Report(r)) && !cloudReports.some(r => r && r.id === id && isRuisaw112Report(r)))
             .slice(-300);
           const mergedReports = mergeReportLists(localReports, cloudReports, mergedDeleted);
+
           const localTs = Date.parse(state?.updatedAt || '') || 0;
           const cloudTs = Date.parse(rows[0].updated_at || cloudPayload.updatedAt || '') || 0;
           const localIsNewer = Boolean(state?.localDirty) || (localTs > 0 && localTs >= cloudTs);
 
-          const mergedProfiles = { ...(localIsNewer ? (cloudPayload.employeeProfiles || {}) : (state?.employeeProfiles || {})) };
+          const mergedProfiles = { ...(cloudPayload.employeeProfiles || {}) };
           const allProfileEmpIds = new Set([
             ...Object.keys(state?.employeeProfiles || {}),
             ...Object.keys(cloudPayload.employeeProfiles || {})
           ]);
+          const profileRichness = (p) => {
+            if (!p || typeof p !== 'object') return 0;
+            return (p.phone ? 1 : 0) + (p.email ? 1 : 0) + (p.bio ? 1 : 0) + (p.photo ? 2 : 0) + (p.updatedAt ? 1 : 0);
+          };
           allProfileEmpIds.forEach(empId => {
             const lp = state?.employeeProfiles?.[empId];
             const cp = cloudPayload.employeeProfiles?.[empId];
@@ -1176,9 +1181,27 @@
             const lpt = Date.parse(lp?.updatedAt || '') || 0;
             const cpt = Date.parse(cp?.updatedAt || '') || 0;
             if (lpt !== cpt) {
-              mergedProfiles[empId] = lpt >= cpt ? { ...cp, ...lp } : { ...lp, ...cp };
+              const primary = lpt > cpt ? lp : cp;
+              const fallback = lpt > cpt ? cp : lp;
+              mergedProfiles[empId] = {
+                ...fallback,
+                ...primary,
+                phone: primary.phone || fallback.phone || '',
+                email: primary.email || fallback.email || '',
+                bio: primary.bio || fallback.bio || '',
+                photo: primary.photo || fallback.photo || ''
+              };
             } else {
-              mergedProfiles[empId] = localIsNewer ? { ...cp, ...lp } : { ...lp, ...cp };
+              const primary = profileRichness(cp) >= profileRichness(lp) ? cp : lp;
+              const fallback = primary === cp ? lp : cp;
+              mergedProfiles[empId] = {
+                ...fallback,
+                ...primary,
+                phone: primary.phone || fallback.phone || '',
+                email: primary.email || fallback.email || '',
+                bio: primary.bio || fallback.bio || '',
+                photo: primary.photo || fallback.photo || ''
+              };
             }
           });
 
