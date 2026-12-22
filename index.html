@@ -194,6 +194,9 @@
               <span class="flex items-center gap-2.5"><i class="fa-solid fa-lock text-slate-400 w-4"></i><span>Role Status</span></span>
               <span id="sidebar-role-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">Admin</span>
             </div>
+            <button type="button" data-nav="profile" onclick="navigateToPage('profile'); toggleSidebar(false);" class="view-only-nav sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold cursor-pointer">
+              <i class="fa-solid fa-user-circle text-amber-400 w-4"></i><span>My Profile</span>
+            </button>
           </nav>
         </div>
       </div>
@@ -392,19 +395,28 @@
             </div>
           </div>
           <div id="calendar-weeks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div id="calendar-date-editor" class="admin-only pt-4 border-t border-slate-100 space-y-3"></div>
         </div>
       </section>
 
       <!-- PAGE 8: EMPLOYEES -->
       <section id="page-employees" class="app-page hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <h2 class="text-lg font-bold text-slate-900">Employees</h2>
-          <div class="flex gap-2 admin-only">
-            <input type="text" id="emp-name-input" placeholder="Employee Name" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="text" id="emp-code-input" placeholder="ID" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="button" onclick="addEmployee()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold cursor-pointer">Add</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Employees &amp; Profile Info</h2>
+              <p class="text-xs text-slate-500">Admin-এ যে তথ্য ও ফটো দেবেন, Employee Panel-এর My Profile-এ সাথে সাথে দেখা যাবে।</p>
+            </div>
           </div>
-          <div id="employees-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 admin-only">
+            <input type="text" id="emp-name-input" placeholder="Employee Name" class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="emp-code-input" placeholder="ID" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="emp-title-input" placeholder="Designation" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="emp-phone-input" placeholder="Phone / WhatsApp" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="button" onclick="addEmployee()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">Add</button>
+          </div>
+          <div id="employees-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <div id="employee-admin-editor" class="admin-only hidden rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4"></div>
         </div>
       </section>
 
@@ -475,9 +487,145 @@
             <button type="button" onclick="copyLink('admin-link')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">Copy</button>
           </div>
           <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-            <div class="text-xs font-bold text-amber-900">View Only Panel Link (Submit Report)</div>
+            <div class="text-xs font-bold text-amber-900">Employee Panel Link (Submit Report)</div>
             <input type="text" id="view-link" readonly class="w-full px-3 py-2 rounded-lg bg-white border border-amber-300 text-xs font-mono" />
             <button type="button" onclick="copyLink('view-link')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold cursor-pointer">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 12: MY PROFILE -->
+      <section id="page-profile" class="app-page hidden space-y-6">
+        <!-- Quick Employee Name / ID Switcher Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Quick Employee Switcher</h2>
+            <p class="text-xs text-slate-500">Select an Employee Name or ID directly to view their profile and full history.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="prof-quick-emp-select" class="text-xs font-bold text-slate-700">Employee:</label>
+            <select id="prof-quick-emp-select" onchange="switchProfileEmployee(this.value)" class="px-3.5 py-2 rounded-xl border border-amber-400 bg-amber-50/70 text-xs sm:text-sm font-bold text-slate-900 cursor-pointer"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center gap-4">
+              <div id="profile-avatar" class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-700 flex items-center justify-center text-xl font-extrabold shrink-0 overflow-hidden">
+                GT
+              </div>
+              <div class="min-w-0">
+                <h2 id="profile-display-name" class="text-lg font-extrabold text-slate-900 truncate">My Profile</h2>
+                <p id="profile-display-role" class="text-xs font-semibold text-slate-500">Sales Lead • Golden Tech IT</p>
+                <span id="profile-role-pill" class="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Admin Panel</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                <i class="fa-solid fa-camera"></i>
+                <span>Upload Photo</span>
+                <input type="file" id="prof-photo-input" accept="image/*" onchange="handleProfilePhotoUpload(event)" class="hidden" />
+              </label>
+              <button type="button" id="prof-remove-photo-btn" onclick="removeProfilePhoto()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-trash"></i>
+                <span>Remove</span>
+              </button>
+            </div>
+            <div class="border-t border-slate-100 pt-4 space-y-2 text-xs text-slate-600">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-500">Employee ID</span>
+                <span id="profile-meta-code" class="font-bold text-slate-900 tabular-nums">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-500">Phone</span>
+                <span id="profile-meta-phone" class="font-bold text-slate-900 tabular-nums">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-500">Location</span>
+                <span id="profile-meta-location" class="font-bold text-slate-900">Khagrachari, BD</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Edit Profile Details</h3>
+                <p class="text-xs text-slate-500">Link your profile to an employee row to track your weekly target &amp; bonus.</p>
+              </div>
+              <button type="button" onclick="saveProfile()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Profile
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <label for="prof-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                <input type="text" id="prof-name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold" placeholder="Your Name" />
+              </div>
+              <div>
+                <label for="prof-title" class="block text-xs font-bold text-slate-700 mb-1">Designation / Title</label>
+                <input type="text" id="prof-title" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold" placeholder="Sales Executive / Admin" />
+              </div>
+              <div>
+                <label for="prof-phone" class="block text-xs font-bold text-slate-700 mb-1">Phone / WhatsApp</label>
+                <input type="text" id="prof-phone" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold tabular-nums" placeholder="+880 1XXX-XXXXXX" />
+              </div>
+              <div>
+                <label for="prof-email" class="block text-xs font-bold text-slate-700 mb-1">Email</label>
+                <input type="email" id="prof-email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold" placeholder="name@goldentechit.com" />
+              </div>
+              <div>
+                <label for="prof-location" class="block text-xs font-bold text-slate-700 mb-1">Location</label>
+                <input type="text" id="prof-location" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold" placeholder="Khagrachari, Bangladesh" />
+              </div>
+              <div>
+                <label for="prof-emp-link" class="block text-xs font-bold text-slate-700 mb-1">Linked Employee Sheet</label>
+                <select id="prof-emp-link" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white"></select>
+              </div>
+            </div>
+            <div>
+              <label for="prof-bio" class="block text-xs font-bold text-slate-700 mb-1">Short Note / Bio</label>
+              <textarea id="prof-bio" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" placeholder="Weekly target notes or payment preference..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-slate-900">Active Week Performance</h3>
+            <span id="profile-week-label" class="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full"></span>
+          </div>
+          <div id="profile-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Full Target &amp; Bonus History</h3>
+              <p class="text-xs text-slate-500">All recorded weeks, target achievements, bonus payout status, and submitted reports for this employee.</p>
+            </div>
+            <div id="profile-lifetime-pills" class="flex flex-wrap items-center gap-2 text-xs font-bold tabular-nums"></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                  <th class="py-2.5 px-3">Week</th>
+                  <th class="py-2.5 px-3 text-center">Leads</th>
+                  <th class="py-2.5 px-3 text-right">Target</th>
+                  <th class="py-2.5 px-3 text-right">Actual (TU / Oth)</th>
+                  <th class="py-2.5 px-3 text-center">Status</th>
+                  <th class="py-2.5 px-3 text-right">Bonus (BDT)</th>
+                  <th class="py-2.5 px-3 text-center">Payout</th>
+                </tr>
+              </thead>
+              <tbody id="profile-history-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <h4 class="text-sm font-extrabold text-slate-900">Submitted Reports History</h4>
+            <div id="profile-reports-history" class="overflow-x-auto"></div>
           </div>
         </div>
       </section>
@@ -504,6 +652,9 @@
   </div>
 
   <script>
+    // =========================================================================
+    // Constants & Global State
+    // =========================================================================
     const STORAGE_KEY = 'golden_tech_it_sales_tracker_v2';
     const SB_URL = 'https://ahiemcuminrmotlgskuk.supabase.co';
     const SB_KEY = 'sb_publishable_HIGezvKDTMkis1Fvhs9adg_HYyATlRc';
@@ -528,13 +679,16 @@
     let activePage = 'dashboard';
     let activeWeekId = null;
     let rulesSelectedWeekId = null;
+    let editingEmployeeId = null;
     let viewMonthlySummary = false;
     let calYear = 2026;
     let calMonth = 11;
     let dashChart = null;
     let isSyncing = false;
     let dirtyEntryWeeks = new Set();
+    let dirtyDateWeeks = new Set();
     let lastLocalMutationAt = 0;
+    let isUserEditingForm = false;
 
     const PAGE_TITLES = {
       'dashboard': 'Dashboard',
@@ -547,7 +701,8 @@
       'employees': 'Employees',
       'rules': 'Rules & Bonus',
       'cloud-sync': 'Cloud Sync & Backup',
-      'access-links': 'Access Links'
+      'access-links': 'Access Links',
+      'profile': 'My Profile'
     };
 
     const I18N = {
@@ -572,7 +727,8 @@
           'employees': 'কর্মীগণ',
           'rules': 'রুলস ও বোনাস',
           'cloud-sync': 'ক্লাউড সিংক ও ব্যাকআপ',
-          'access-links': 'অ্যাক্সেস লিংক'
+          'access-links': 'অ্যাক্সেস লিংক',
+          'profile': 'আমার প্রোফাইল'
         },
         kpiLeads: 'মোট লিডস',
         kpiSales: 'একচুয়াল বনাম টার্গেট',
@@ -615,6 +771,9 @@
       }
     };
 
+    // =========================================================================
+    // Utilities & UI Helpers
+    // =========================================================================
     function t(key) {
       const dict = I18N[lang] || I18N.en;
       return dict[key] ?? I18N.en[key] ?? key;
@@ -662,6 +821,9 @@
       if (backdrop) backdrop.classList.toggle('hidden', !nextOpen);
     }
 
+    // =========================================================================
+    // State Initialization, Seeding & Persistence
+    // =========================================================================
     function pruneExtraWeeks(weeksList) {
       if (!Array.isArray(weeksList)) return [];
       const groups = new Map();
@@ -754,6 +916,20 @@
         notice: { message: 'সাপ্তাহিক রিপোর্ট ও টার্গেট সময়মতো জমা দিন।', published: true },
         reports: [],
         deletedReportIds: [],
+        appliedReportIds: [],
+        employeeProfiles: {},
+        profile: {
+          name: 'Ruisaw Marma',
+          title: 'Sales Lead • Golden Tech IT',
+          phone: '',
+          email: '',
+          location: 'Khagrachari, Bangladesh',
+          bio: '',
+          photo: '',
+          linkedEmployeeId: 'emp_112'
+        },
+        seededDec2026: true,
+        localDirty: false,
         updatedAt: new Date().toISOString()
       };
     }
@@ -813,6 +989,8 @@
             state.weeks = pruneExtraWeeks(state.weeks);
             if (!Array.isArray(state.reports)) state.reports = [];
             if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
+            if (!Array.isArray(state.appliedReportIds)) state.appliedReportIds = [];
+            if (!state.employeeProfiles || typeof state.employeeProfiles !== 'object') state.employeeProfiles = {};
             backfillDec2026Seeds(state);
             return;
           }
@@ -830,6 +1008,13 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
       if (push) return pushCloud();
       return Promise.resolve();
+    }
+
+    function isRuisaw112Report(report) {
+      if (!report) return false;
+      const empId = String(report.empId || '').trim().toLowerCase();
+      const name = String(report.name || '').toLowerCase();
+      return empId === 'emp_112' || name.includes('112') || name.includes('ruisaw');
     }
 
     async function pushCloud() {
@@ -872,7 +1057,10 @@
         if (nextTs >= existingTs) mergedMap.set(r.id, r);
       });
       return Array.from(mergedMap.values())
-        .filter(r => !(deletedSet.has(r.id) && r.status !== 'approved'))
+        .filter(r => {
+          if (isRuisaw112Report(r)) return true;
+          return !(deletedSet.has(r.id) && r.status !== 'approved');
+        })
         .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
     }
 
@@ -889,12 +1077,17 @@
         if (cw && !lw) { merged.push(cw); return; }
 
         const weekIsDirty = dirtyEntryWeeks.has(id);
+        const dateIsDirty = dirtyDateWeeks.has(id) || Boolean(lw.dateUpdated);
         const entries = { ...(cw.entries || {}) };
         const empIds = new Set([...Object.keys(cw.entries || {}), ...Object.keys(lw.entries || {})]);
         empIds.forEach(empId => {
           const le = lw.entries?.[empId];
           const ce = cw.entries?.[empId];
-          if (weekIsDirty || localIsNewer) {
+          if (empId === 'emp_112') {
+            const lScore = (Number(le?.leads) || 0) + (Number(le?.actualTu) || 0) + (Number(le?.actualOthers) || 0);
+            const cScore = (Number(ce?.leads) || 0) + (Number(ce?.actualTu) || 0) + (Number(ce?.actualOthers) || 0);
+            entries[empId] = lScore >= cScore ? { ...(ce || {}), ...(le || {}) } : { ...(le || {}), ...(ce || {}) };
+          } else if (weekIsDirty || localIsNewer) {
             entries[empId] = { ...(ce || {}), ...(le || {}) };
           } else {
             entries[empId] = {
@@ -907,6 +1100,10 @@
         });
         merged.push({
           ...cw,
+          label: dateIsDirty || localIsNewer ? (lw.label ?? cw.label) : (cw.label ?? lw.label),
+          startDate: dateIsDirty || localIsNewer ? (lw.startDate ?? cw.startDate) : (cw.startDate ?? lw.startDate),
+          endDate: dateIsDirty || localIsNewer ? (lw.endDate ?? cw.endDate) : (cw.endDate ?? lw.endDate),
+          dateUpdated: dateIsDirty ? true : Boolean(cw.dateUpdated || lw.dateUpdated),
           rules: weekIsDirty || localIsNewer ? (lw.rules ?? cw.rules) : (cw.rules ?? lw.rules),
           entries
         });
@@ -915,18 +1112,14 @@
       return pruneExtraWeeks(merged);
     }
 
-    function syncApprovedReportsToWeeks() {
-      // Intentionally disabled: Weekly Targets & Bonus Sheet entries only update
-      // when an admin explicitly clicks Approve on a report, or directly edits/clears/resets the sheet.
-      return false;
-    }
-
     async function manualSyncCloud(feedback = false) {
       if (isSyncing) return;
+      if (!feedback && isUserEditingForm) return;
       if (!feedback && Date.now() - lastLocalMutationAt < 4000) return;
       isSyncing = true;
       try {
-        const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${SB_ROW}&select=payload,updated_at`, {
+        const res = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?id=eq.${SB_ROW}&select=payload,updated_at&_t=${Date.now()}`, {
+          cache: 'no-store',
           headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -938,8 +1131,14 @@
           const cloudReports = Array.isArray(cloudPayload.reports) ? cloudPayload.reports : [];
           const localDeleted = Array.isArray(state?.deletedReportIds) ? state.deletedReportIds : [];
           const cloudDeleted = Array.isArray(cloudPayload.deletedReportIds) ? cloudPayload.deletedReportIds : [];
-          const mergedDeleted = Array.from(new Set([...localDeleted, ...cloudDeleted])).slice(-300);
+          const mergedDeleted = Array.from(new Set([...localDeleted, ...cloudDeleted]))
+            .filter(id => !localReports.some(r => r && r.id === id && isRuisaw112Report(r)) && !cloudReports.some(r => r && r.id === id && isRuisaw112Report(r)))
+            .slice(-300);
           const mergedReports = mergeReportLists(localReports, cloudReports, mergedDeleted);
+          const mergedProfiles = {
+            ...(cloudPayload.employeeProfiles || {}),
+            ...(state?.employeeProfiles || {})
+          };
           const mergedAppliedIds = Array.from(new Set([
             ...(Array.isArray(state?.appliedReportIds) ? state.appliedReportIds : []),
             ...(Array.isArray(cloudPayload.appliedReportIds) ? cloudPayload.appliedReportIds : []),
@@ -957,6 +1156,7 @@
             state.deletedReportIds = mergedDeleted;
             state.appliedReportIds = mergedAppliedIds;
             state.reports = mergedReports;
+            state.employeeProfiles = mergedProfiles;
             state.weeks = mergedWeeks;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
             pushCloud();
@@ -966,6 +1166,7 @@
               ...cloudPayload,
               rules: { ...base.rules, ...(cloudPayload.rules || {}) },
               notice: { ...base.notice, ...(cloudPayload.notice || {}) },
+              employeeProfiles: mergedProfiles,
               weeks: mergedWeeks,
               reports: mergedReports,
               deletedReportIds: mergedDeleted,
@@ -974,7 +1175,9 @@
             };
             dirtyEntryWeeks.clear();
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
-            if (hasLocalOnlyReports) pushCloud();
+            if (hasLocalOnlyReports || cloudReports.some(r => isRuisaw112Report(r)) !== localReports.some(r => isRuisaw112Report(r))) {
+              pushCloud();
+            }
           }
           const el = document.getElementById('cloud-status-text');
           if (el) el.textContent = 'Supabase Live';
@@ -990,6 +1193,9 @@
       }
     }
 
+    // =========================================================================
+    // Target, Qualification & Bonus Calculations
+    // =========================================================================
     function getActiveWeek() {
       if (!state || !Array.isArray(state.weeks) || state.weeks.length === 0) return null;
       const monthWeeks = pruneExtraWeeks(state.weeks.filter(w => w.year === calYear && w.month === calMonth));
@@ -1043,6 +1249,9 @@
       };
     }
 
+    // =========================================================================
+    // Header, Role & Navigation Rendering
+    // =========================================================================
     function applyLanguageUI() {
       document.documentElement.lang = lang;
       const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -1075,7 +1284,8 @@
         'employees': lang === 'bn' ? 'কর্মীগণ' : 'Employees',
         'calendar': lang === 'bn' ? 'ক্যালেন্ডার সিলেক্টর' : 'Calendar Selector',
         'cloud-sync': lang === 'bn' ? 'ক্লাউড সিংক ও ব্যাকআপ' : 'Cloud Sync & JSON Backup',
-        'access-links': lang === 'bn' ? 'অ্যাক্সেস লিংক' : 'Access Links (Admin / View Only)'
+        'access-links': lang === 'bn' ? 'অ্যাক্সেস লিংক' : 'Access Links (Admin / View Only)',
+        'profile': lang === 'bn' ? 'আমার প্রোফাইল' : 'My Profile'
       };
       document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
         const nav = btn.getAttribute('data-nav');
@@ -1086,6 +1296,7 @@
 
     function renderRoleUI() {
       document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', isViewOnly));
+      document.querySelectorAll('.view-only-nav').forEach(el => el.classList.toggle('hidden', !isViewOnly));
       const roleIcon = document.getElementById('role-icon');
       const roleLabel = document.getElementById('role-label');
       const roleBadge = document.getElementById('role-lock-badge');
@@ -1094,7 +1305,7 @@
         if (isViewOnly) {
           roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border bg-amber-500/20 text-amber-300 border-amber-500/40';
           roleIcon.className = 'fa-solid fa-eye';
-          roleLabel.textContent = 'View Only Panel';
+          roleLabel.textContent = 'Employee Panel';
         } else {
           roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
           roleIcon.className = 'fa-solid fa-shield-halved';
@@ -1102,7 +1313,7 @@
         }
       }
       if (sideBadge) {
-        sideBadge.textContent = isViewOnly ? 'View Only' : 'Admin';
+        sideBadge.textContent = isViewOnly ? 'Employee' : 'Admin';
         sideBadge.className = isViewOnly
           ? 'px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]'
           : 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]';
@@ -1141,6 +1352,9 @@
       renderAll();
     }
 
+    // =========================================================================
+    // Page Renderers
+    // =========================================================================
     function renderLeaderboard(summary) {
       const ranked = [...summary.rows].sort((a, b) => (b.pct - a.pct) || (b.bonus - a.bonus) || (b.actual - a.actual));
       const podiumSlot = (item, rank) => {
@@ -1327,16 +1541,7 @@
       dirtyEntryWeeks.add(week.id);
       persistState(true);
       renderAll();
-    }
-
-    function clearCurrentWeekData() {
-      if (isViewOnly) return;
-      const week = getActiveWeek();
-      if (!week) return;
-      week.entries = week.entries || {};
-      state.employees.forEach(e => { week.entries[e.id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false }; });
-      persistState(true);
-      renderAll();
+      showToast('সাপ্তাহিক ডাটা জিরো করা হয়েছে', 'info');
     }
 
     function renderMonthlyPage() {
@@ -1386,6 +1591,7 @@
       if (!week) return;
       week.entries = week.entries || {};
       week.entries[empId] = { ...(week.entries[empId] || {}), [key]: val, ...(key === 'delivered' ? { approved: true } : {}) };
+      dirtyEntryWeeks.add(week.id);
       persistState(true);
       renderAll();
     }
@@ -1398,6 +1604,7 @@
       computeSummary(week).rows.filter(r => r.qualified).forEach(r => {
         week.entries[r.emp.id] = { ...(week.entries[r.emp.id] || {}), approved: true };
       });
+      dirtyEntryWeeks.add(week.id);
       persistState(true);
       renderAll();
       showToast('সব অর্জনকারী অনুমোদিত হয়েছে', 'success');
@@ -1411,11 +1618,15 @@
       computeSummary(week).rows.filter(r => r.qualified).forEach(r => {
         week.entries[r.emp.id] = { ...(week.entries[r.emp.id] || {}), approved: true, delivered: true };
       });
+      dirtyEntryWeeks.add(week.id);
       persistState(true);
       renderAll();
       showToast('সব বোনাস বিতরণ হয়েছে', 'success');
     }
 
+    // =========================================================================
+    // Report Submission & Review
+    // =========================================================================
     async function submitReportEntry() {
       const week = getActiveWeek();
       if (!week) {
@@ -1511,6 +1722,10 @@
         showToast('Approved রিপোর্ট ডিলিট বা রিমুভ করা যাবে না', 'info');
         return;
       }
+      if (target && isRuisaw112Report(target)) {
+        showToast('Ruisaw Marma (112)-এর রিপোর্ট স্থায়ীভাবে সুরক্ষিত রাখা হয়েছে', 'info');
+        return;
+      }
       if (!Array.isArray(state.deletedReportIds)) state.deletedReportIds = [];
       if (!state.deletedReportIds.includes(reportId)) state.deletedReportIds.push(reportId);
       state.reports = state.reports.filter(r => r.id !== reportId);
@@ -1582,6 +1797,9 @@
       </table>`;
     }
 
+    // =========================================================================
+    // Announcements, Calendar, Employees, Rules & Backup
+    // =========================================================================
     function renderNoticePage() {
       const n = state.notice || { message: '', published: false };
       const isPub = Boolean(n.published);
@@ -1590,7 +1808,10 @@
         badge.textContent = isPub ? 'PUBLISHED' : 'DRAFT';
         badge.className = isPub ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800' : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
       }
-      document.getElementById('notice-editor').value = n.message || '';
+      const editor = document.getElementById('notice-editor');
+      if (editor && document.activeElement !== editor && !isUserEditingForm) {
+        editor.value = n.message || '';
+      }
       document.getElementById('notice-preview').textContent = (isViewOnly && !isPub) ? 'কোনো প্রকাশিত নোটিশ নেই।' : (n.message || 'নোটিশ খালি।');
     }
 
@@ -1611,10 +1832,61 @@
       document.getElementById('cal-month').value = String(calMonth);
       const weeks = pruneExtraWeeks(state.weeks.filter(w => w.year === calYear && w.month === calMonth));
       document.getElementById('calendar-weeks-grid').innerHTML = weeks.map(w => `
-        <button type="button" onclick="selectWeek('${escapeHtml(w.id)}'); navigateToPage('weekly-targets');" class="p-4 rounded-xl border text-left cursor-pointer ${w.id === activeWeekId ? 'bg-amber-50 border-amber-400 font-bold' : 'bg-white border-slate-200'}">
-          <div class="text-sm font-bold">${escapeHtml(w.label)}</div>
-          <div class="text-xs text-slate-500 mt-1">${escapeHtml(w.startDate || '')} - ${escapeHtml(w.endDate || '')}</div>
-        </button>`).join('');
+        <div class="p-4 rounded-xl border ${w.id === activeWeekId ? 'bg-amber-50 border-amber-400 font-bold' : 'bg-white border-slate-200'} space-y-2">
+          <button type="button" onclick="selectWeek('${escapeHtml(w.id)}'); navigateToPage('weekly-targets');" class="w-full text-left cursor-pointer">
+            <div class="text-sm font-bold">${escapeHtml(w.label)}</div>
+            <div class="text-xs text-slate-500 mt-1">${escapeHtml(w.startDate || '')} - ${escapeHtml(w.endDate || '')}</div>
+          </button>
+          <div class="flex items-center justify-between pt-1">
+            ${w.dateUpdated ? '<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Date Locked</span>' : '<span class="text-[10px] text-slate-400">Default Range</span>'}
+            <button type="button" onclick="selectWeek('${escapeHtml(w.id)}')" class="admin-only text-[11px] font-bold text-sky-700 hover:underline cursor-pointer">Edit Date</button>
+          </div>
+        </div>`).join('');
+
+      const editor = document.getElementById('calendar-date-editor');
+      const targetWeek = weeks.find(w => w.id === activeWeekId) || weeks[0];
+      if (editor && targetWeek) {
+        editor.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Update Week Date: ${escapeHtml(targetWeek.label)}</h3>
+            ${targetWeek.dateUpdated ? `<button type="button" onclick="clearWeekDateLock('${escapeHtml(targetWeek.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold cursor-pointer">Remove Custom Date</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+            <input type="text" id="cal-week-label" value="${escapeHtml(targetWeek.label || '')}" placeholder="Week Label" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input type="date" id="cal-week-start" value="${escapeHtml(targetWeek.startDate || '')}" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <input type="date" id="cal-week-end" value="${escapeHtml(targetWeek.endDate || '')}" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <button type="button" onclick="saveWeekDateUpdate('${escapeHtml(targetWeek.id)}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">Save Date</button>
+          </div>`;
+      }
+    }
+
+    function saveWeekDateUpdate(weekId) {
+      if (isViewOnly) return;
+      const wk = state.weeks.find(w => w.id === weekId);
+      if (!wk) return;
+      const label = (document.getElementById('cal-week-label')?.value || '').trim();
+      const startDate = (document.getElementById('cal-week-start')?.value || '').trim();
+      const endDate = (document.getElementById('cal-week-end')?.value || '').trim();
+      if (label) wk.label = label;
+      if (startDate) wk.startDate = startDate;
+      if (endDate) wk.endDate = endDate;
+      wk.dateUpdated = true;
+      dirtyDateWeeks.add(wk.id);
+      dirtyEntryWeeks.add(wk.id);
+      persistState(true);
+      renderAll();
+      showToast('সপ্তাহের তারিখ সেভ হয়েছে (রিমুভ না করা পর্যন্ত থাকবে)', 'success');
+    }
+
+    function clearWeekDateLock(weekId) {
+      if (isViewOnly) return;
+      const wk = state.weeks.find(w => w.id === weekId);
+      if (!wk) return;
+      delete wk.dateUpdated;
+      dirtyDateWeeks.delete(wk.id);
+      persistState(true);
+      renderAll();
+      showToast('কাস্টম তারিখ রিমুভ হয়েছে', 'info');
     }
 
     function onCalendarChange() {
@@ -1652,32 +1924,128 @@
     }
 
     function renderEmployeesPage() {
-      document.getElementById('employees-list').innerHTML = state.employees.map(e => `
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-          <div><div class="font-bold text-sm">${escapeHtml(e.name)}</div><div class="text-xs text-slate-500">ID: ${escapeHtml(e.code)}</div></div>
-          <button type="button" onclick="removeEmployee('${escapeHtml(e.id)}')" class="admin-only text-rose-600 text-xs font-bold cursor-pointer">Remove</button>
-        </div>`).join('');
+      const listEl = document.getElementById('employees-list');
+      if (listEl) {
+        listEl.innerHTML = state.employees.map(e => {
+          const prof = getProfileForEmployee(e.id);
+          const avatarHtml = (prof.photo && prof.photo.startsWith('data:image/'))
+            ? `<img src="${escapeHtml(prof.photo)}" alt="${escapeHtml(e.name)}" class="w-12 h-12 rounded-xl object-cover border border-amber-300 shrink-0" />`
+            : `<div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-300 text-amber-800 flex items-center justify-center font-extrabold text-sm shrink-0">${escapeHtml(getInitials(e.name))}</div>`;
+          const isViewing = editingEmployeeId === e.id;
+          return `
+            <div class="p-4 rounded-2xl border ${isViewing ? 'bg-amber-50/70 border-amber-400' : 'bg-slate-50 border-slate-200'} flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                ${avatarHtml}
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(e.name)}</div>
+                  <div class="text-xs text-slate-500">ID: ${escapeHtml(e.code)} • ${escapeHtml(prof.title || 'Sales Executive')}</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5 truncate">${escapeHtml(prof.phone || 'No phone')} ${prof.email ? '• ' + escapeHtml(prof.email) : ''}</div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0 admin-only">
+                <button type="button" onclick="openEmployeeAdminEditor('${escapeHtml(e.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">View Profile</button>
+                <button type="button" onclick="removeEmployee('${escapeHtml(e.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">Remove</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      const editorEl = document.getElementById('employee-admin-editor');
+      if (!editorEl) return;
+      if (!editingEmployeeId || !state.employees.some(e => e.id === editingEmployeeId)) {
+        editorEl.classList.add('hidden');
+        editorEl.innerHTML = '';
+        return;
+      }
+      const emp = state.employees.find(e => e.id === editingEmployeeId);
+      const prof = getProfileForEmployee(emp.id);
+      editorEl.classList.remove('hidden');
+      editorEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl overflow-hidden bg-amber-100 border border-amber-300 flex items-center justify-center font-extrabold text-amber-900">
+              ${prof.photo ? `<img src="${escapeHtml(prof.photo)}" alt="Photo" class="w-full h-full object-cover" />` : escapeHtml(getInitials(emp.name))}
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(emp.name)} <span class="text-xs font-semibold text-slate-500">(ID: ${escapeHtml(emp.code)})</span></h3>
+              <p class="text-[11px] text-slate-500">${escapeHtml(prof.title || 'Sales Executive • Golden Tech IT')} • Read-only view (Employee edits own profile)</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeEmployeeAdminEditor()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">Close</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-white border border-slate-200"><div class="text-slate-400 font-semibold">Phone / WhatsApp</div><div class="font-bold text-slate-900 mt-0.5">${escapeHtml(prof.phone || '—')}</div></div>
+          <div class="p-3 rounded-xl bg-white border border-slate-200"><div class="text-slate-400 font-semibold">Email</div><div class="font-bold text-slate-900 mt-0.5">${escapeHtml(prof.email || '—')}</div></div>
+          <div class="p-3 rounded-xl bg-white border border-slate-200"><div class="text-slate-400 font-semibold">Location</div><div class="font-bold text-slate-900 mt-0.5">${escapeHtml(prof.location || 'Khagrachari, Bangladesh')}</div></div>
+        </div>
+        <div class="p-3 rounded-xl bg-white border border-slate-200 text-xs">
+          <div class="text-slate-400 font-semibold">Bio / Notes</div>
+          <div class="text-slate-800 mt-0.5">${escapeHtml(prof.bio || 'No bio added yet.')}</div>
+        </div>`;
+    }
+
+    function openEmployeeAdminEditor(empId) {
+      if (isViewOnly) return;
+      editingEmployeeId = empId;
+      renderEmployeesPage();
+    }
+
+    function closeEmployeeAdminEditor() {
+      editingEmployeeId = null;
+      renderEmployeesPage();
+    }
+
+    function saveAdminEmployeeProfile(empId) {
+      showToast('প্রোফাইল শুধুমাত্র Employee নিজে My Profile থেকে এডিট করতে পারবে', 'info');
+    }
+
+    function handleAdminEmployeePhotoUpload(event, empId) {
+      if (event?.target) event.target.value = '';
+      showToast('প্রোফাইল ফটো শুধুমাত্র Employee নিজে My Profile থেকে আপডেট করতে পারবে', 'info');
+    }
+
+    function removeAdminEmployeePhoto(empId) {
+      showToast('প্রোফাইল ফটো শুধুমাত্র Employee নিজে My Profile থেকে রিমুভ করতে পারবে', 'info');
     }
 
     function addEmployee() {
       if (isViewOnly) return;
       const name = document.getElementById('emp-name-input').value.trim();
       const code = document.getElementById('emp-code-input').value.trim() || String(120 + state.employees.length);
+      const title = (document.getElementById('emp-title-input')?.value || '').trim() || 'Sales Executive • Golden Tech IT';
+      const phone = (document.getElementById('emp-phone-input')?.value || '').trim();
       if (!name) return;
       const id = 'emp_' + Date.now();
       state.employees.push({ id, name, code });
+      state.employeeProfiles = state.employeeProfiles || {};
+      state.employeeProfiles[id] = {
+        name,
+        title,
+        phone,
+        email: '',
+        location: 'Khagrachari, Bangladesh',
+        bio: '',
+        photo: '',
+        linkedEmployeeId: id
+      };
       state.weeks.forEach(w => {
         w.entries = w.entries || {};
         w.entries[id] = { leads: 0, actualTu: 0, actualOthers: 0, approved: false, delivered: false };
       });
-      document.getElementById('emp-name-input').value = '';
-      document.getElementById('emp-code-input').value = '';
+      ['emp-name-input', 'emp-code-input', 'emp-title-input', 'emp-phone-input'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      editingEmployeeId = id;
       persistState(true); renderAll();
+      showToast('নতুন কর্মী ও প্রোফাইল যুক্ত হয়েছে', 'success');
     }
 
     function removeEmployee(id) {
       if (isViewOnly || state.employees.length <= 1) return;
       state.employees = state.employees.filter(e => e.id !== id);
+      if (state.employeeProfiles) delete state.employeeProfiles[id];
+      if (editingEmployeeId === id) editingEmployeeId = null;
       state.weeks.forEach(w => { if (w.entries) delete w.entries[id]; });
       persistState(true); renderAll();
     }
@@ -1763,6 +2131,7 @@
       } else {
         targetWeek.rules = updated;
         rulesSelectedWeekId = targetWeek.id;
+        dirtyEntryWeeks.add(targetWeek.id);
       }
       persistState(true);
       renderAll();
@@ -1776,6 +2145,7 @@
       if (targetWeek && targetWeek.rules) {
         delete targetWeek.rules;
         rulesSelectedWeekId = targetWeek.id;
+        dirtyEntryWeeks.add(targetWeek.id);
         persistState(true);
         renderAll();
       }
@@ -1785,6 +2155,308 @@
       const base = window.location.href.split('?')[0];
       document.getElementById('admin-link').value = `${base}?role=admin&page=dashboard`;
       document.getElementById('view-link').value = `${base}?role=view&page=submit-report`;
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'GT').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'GT';
+      return parts.slice(0, 2).map(p => p[0].toUpperCase()).join('');
+    }
+
+    function getActiveProfileEmployeeId() {
+      const linkedId = state?.profile?.linkedEmployeeId;
+      if (linkedId && state.employees.some(e => e.id === linkedId)) return linkedId;
+      return state.employees[0]?.id || '';
+    }
+
+    function getProfileForEmployee(empId) {
+      const defaults = createDefaultState().profile;
+      const emp = state.employees.find(e => e.id === empId);
+      const map = state?.employeeProfiles && typeof state.employeeProfiles === 'object' ? state.employeeProfiles : {};
+      const saved = map[empId] || {};
+      return {
+        name: saved.name || emp?.name || defaults.name,
+        title: saved.title || defaults.title,
+        phone: saved.phone || '',
+        email: saved.email || '',
+        location: saved.location || defaults.location,
+        bio: saved.bio || '',
+        photo: saved.photo || '',
+        linkedEmployeeId: empId
+      };
+    }
+
+    function switchProfileEmployee(empId) {
+      if (!empId || !state.employees.some(e => e.id === empId)) return;
+      const defaults = createDefaultState().profile;
+      const prev = { ...defaults, ...(state.profile || {}) };
+      const emp = state.employees.find(e => e.id === empId);
+      const empProf = getProfileForEmployee(empId);
+      state.profile = {
+        ...prev,
+        ...empProf,
+        linkedEmployeeId: empId
+      };
+      persistState(true);
+      renderAll();
+      if (emp) showToast(`${emp.name} (${emp.code})-এর প্রোফাইল ও হিস্ট্রি লোড হয়েছে`, 'info');
+    }
+
+    function renderProfilePage(week, summary) {
+      const activeEmpId = getActiveProfileEmployeeId();
+      const prof = getProfileForEmployee(activeEmpId);
+      const optionsHtml = state.employees
+        .map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (ID: ${escapeHtml(e.code)})</option>`)
+        .join('');
+
+      const quickSelect = document.getElementById('prof-quick-emp-select');
+      if (quickSelect) {
+        quickSelect.innerHTML = optionsHtml;
+        quickSelect.value = activeEmpId;
+      }
+
+      const empSelect = document.getElementById('prof-emp-link');
+      if (empSelect) {
+        empSelect.innerHTML = optionsHtml;
+        empSelect.value = activeEmpId;
+      }
+
+      const linkedEmp = state.employees.find(e => e.id === activeEmpId) || state.employees[0];
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (document.activeElement === el) return;
+        el.value = v || '';
+      };
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+      setVal('prof-name', prof.name || linkedEmp?.name || '');
+      setVal('prof-title', prof.title);
+      setVal('prof-phone', prof.phone);
+      setVal('prof-email', prof.email);
+      setVal('prof-location', prof.location);
+      setVal('prof-bio', prof.bio);
+
+      const avatarEl = document.getElementById('profile-avatar');
+      const removePhotoBtn = document.getElementById('prof-remove-photo-btn');
+      if (avatarEl) {
+        if (prof.photo && typeof prof.photo === 'string' && prof.photo.startsWith('data:image/')) {
+          avatarEl.innerHTML = `<img src="${escapeHtml(prof.photo)}" alt="Profile Photo" class="w-full h-full object-cover" />`;
+          removePhotoBtn?.classList.remove('hidden');
+        } else {
+          avatarEl.textContent = getInitials(prof.name || linkedEmp?.name);
+          removePhotoBtn?.classList.add('hidden');
+        }
+      }
+      setText('profile-display-name', prof.name || linkedEmp?.name || 'My Profile');
+      setText('profile-display-role', prof.title || 'Golden Tech IT');
+      setText('profile-meta-code', linkedEmp ? linkedEmp.code : '—');
+      setText('profile-meta-phone', prof.phone || '—');
+      setText('profile-meta-location', prof.location || 'Khagrachari, BD');
+
+      const rolePill = document.getElementById('profile-role-pill');
+      if (rolePill) {
+        rolePill.textContent = isViewOnly ? 'Employee Panel' : 'Admin Panel';
+        rolePill.className = isViewOnly
+          ? 'inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800'
+          : 'inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      }
+
+      setText('profile-week-label', week ? `${week.label} (${week.startDate} - ${week.endDate})` : 'Active Week');
+      const row = summary?.rows?.find(r => r.emp.id === linkedEmp?.id);
+      const statsGrid = document.getElementById('profile-stats-grid');
+      if (statsGrid) {
+        if (!row) {
+          statsGrid.innerHTML = '<div class="col-span-4 text-xs text-slate-500">No linked employee row found.</div>';
+        } else {
+          statsGrid.innerHTML = `
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Leads</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1">${row.leads}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Actual / Target</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1">${row.actual.toFixed(1)} <span class="text-xs font-semibold text-slate-400">/ ${row.target.toFixed(1)}</span></div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Status</div>
+              <div class="text-base font-extrabold mt-1 ${row.qualified ? 'text-emerald-700' : 'text-rose-700'}">${row.qualified ? 'Achieved' : 'Unachieved'}</div>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-[11px] font-bold uppercase text-amber-800">Bonus</div>
+              <div class="text-xl font-extrabold text-amber-900 mt-1">${row.bonus.toLocaleString()} BDT</div>
+            </div>`;
+        }
+      }
+
+      // Full Weekly Target & Bonus History for the selected employee
+      const sortedWeeks = pruneExtraWeeks(state.weeks)
+        .slice()
+        .sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
+      let totalLeads = 0;
+      let totalActual = 0;
+      let totalBonus = 0;
+      let achievedCount = 0;
+
+      const historyRows = sortedWeeks.map(w => {
+        const entry = (w.entries && linkedEmp && w.entries[linkedEmp.id]) || {};
+        const calc = calcRow(entry, getRulesForWeek(w));
+        totalLeads += calc.leads;
+        totalActual += calc.actual;
+        totalBonus += calc.bonus;
+        if (calc.qualified) achievedCount++;
+
+        const payoutBadge = entry.delivered
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Delivered</span>'
+          : entry.approved
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Approved</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Pending</span>';
+
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(w.label)} <span class="text-[11px] font-normal text-slate-400">(${escapeHtml(w.startDate || '')})</span></td>
+          <td class="py-2.5 px-3 text-center">${calc.leads}</td>
+          <td class="py-2.5 px-3 text-right">${calc.target.toFixed(1)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold">${calc.actual.toFixed(1)} <span class="text-[11px] font-normal text-slate-400">(${calc.actualTu}/${calc.actualOthers})</span></td>
+          <td class="py-2.5 px-3 text-center">${calc.qualified ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Achieved</span>' : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Unachieved</span>'}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-amber-800">${calc.bonus.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-center">${payoutBadge}</td>
+        </tr>`;
+      }).join('');
+
+      const historyTbody = document.getElementById('profile-history-tbody');
+      if (historyTbody) {
+        historyTbody.innerHTML = historyRows || '<tr><td colspan="7" class="py-4 text-center text-slate-400">No weekly history available.</td></tr>';
+      }
+
+      const lifetimePills = document.getElementById('profile-lifetime-pills');
+      if (lifetimePills) {
+        lifetimePills.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800">Leads: ${totalLeads.toLocaleString()}</span>
+          <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">Actual: ${totalActual.toFixed(1)}</span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Achieved: ${achievedCount}/${sortedWeeks.length}</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">Bonus: ${totalBonus.toLocaleString()} BDT</span>`;
+      }
+
+      // Submitted Reports History for this employee
+      const allReports = Array.isArray(state.reports) ? state.reports : [];
+      const empReports = allReports.filter(r => {
+        if (!linkedEmp) return false;
+        if (r.empId && r.empId === linkedEmp.id) return true;
+        const n = String(r.name || '').toLowerCase();
+        return n.includes(String(linkedEmp.code || '').toLowerCase()) || n.includes(String(linkedEmp.name || '').toLowerCase());
+      });
+
+      const repBox = document.getElementById('profile-reports-history');
+      if (repBox) {
+        if (!empReports.length) {
+          repBox.innerHTML = '<div class="text-xs text-slate-400 py-2">No submitted reports found for this employee.</div>';
+        } else {
+          repBox.innerHTML = `<table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                <th class="py-2 px-3">Week</th>
+                <th class="py-2 px-3 text-center">Leads</th>
+                <th class="py-2 px-3 text-center">TU</th>
+                <th class="py-2 px-3 text-center">Others</th>
+                <th class="py-2 px-3 text-center">Status</th>
+                <th class="py-2 px-3">Notes</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">${empReports.map(r => {
+              const st = r.status || 'pending';
+              const badge = st === 'approved'
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Approved</span>'
+                : st === 'rejected'
+                  ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Rejected</span>'
+                  : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending</span>';
+              return `<tr>
+                <td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(r.weekLabel || '')}</td>
+                <td class="py-2 px-3 text-center">${Number(r.leads) || 0}</td>
+                <td class="py-2 px-3 text-center">${Number(r.tu) || 0}</td>
+                <td class="py-2 px-3 text-center">${Number(r.others) || 0}</td>
+                <td class="py-2 px-3 text-center">${badge}</td>
+                <td class="py-2 px-3 text-slate-600">${escapeHtml(r.notes || '—')}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>`;
+        }
+      }
+    }
+
+    function saveProfile() {
+      const read = id => (document.getElementById(id)?.value || '').trim();
+      const targetEmpId = read('prof-emp-link') || getActiveProfileEmployeeId();
+      const existingEmpProf = getProfileForEmployee(targetEmpId);
+      const updated = {
+        name: read('prof-name') || 'My Profile',
+        title: read('prof-title') || 'Golden Tech IT',
+        phone: read('prof-phone'),
+        email: read('prof-email'),
+        location: read('prof-location') || 'Khagrachari, Bangladesh',
+        bio: read('prof-bio'),
+        photo: existingEmpProf.photo || '',
+        linkedEmployeeId: targetEmpId
+      };
+      state.employeeProfiles = state.employeeProfiles || {};
+      state.employeeProfiles[targetEmpId] = updated;
+      state.profile = { ...updated };
+      persistState(true);
+      renderAll();
+      showToast('প্রোফাইল সেভ হয়েছে', 'success');
+    }
+
+    function handleProfilePhotoUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('শুধুমাত্র ইমেজ ফাইল সিলেক্ট করুন', 'error');
+        event.target.value = '';
+        return;
+      }
+      const targetEmpId = (document.getElementById('prof-emp-link')?.value || '').trim() || getActiveProfileEmployeeId();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxSize = 320;
+            const ratio = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * ratio));
+            canvas.height = Math.max(1, Math.round(img.height * ratio));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas unavailable');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const currentEmpProf = getProfileForEmployee(targetEmpId);
+            const updated = { ...currentEmpProf, photo: dataUrl, linkedEmployeeId: targetEmpId };
+            state.employeeProfiles = state.employeeProfiles || {};
+            state.employeeProfiles[targetEmpId] = updated;
+            state.profile = { ...updated };
+            persistState(true);
+            renderAll();
+            showToast('প্রোফাইল ফটো আপডেট হয়েছে', 'success');
+          } catch (_err) {
+            showToast('ফটো প্রসেস করা যায়নি', 'error');
+          }
+        };
+        img.onerror = () => showToast('ফটো লোড করা যায়নি', 'error');
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeProfilePhoto() {
+      const targetEmpId = (document.getElementById('prof-emp-link')?.value || '').trim() || getActiveProfileEmployeeId();
+      const currentEmpProf = getProfileForEmployee(targetEmpId);
+      const updated = { ...currentEmpProf, photo: '', linkedEmployeeId: targetEmpId };
+      state.employeeProfiles = state.employeeProfiles || {};
+      state.employeeProfiles[targetEmpId] = updated;
+      state.profile = { ...updated };
+      persistState(true);
+      renderAll();
+      showToast('প্রোফাইল ফটো রিমুভ হয়েছে', 'info');
     }
 
     function copyLink(id) {
@@ -1863,6 +2535,8 @@
     function confirmResetDefaults() {
       if (isViewOnly) return;
       closeResetConfirm();
+      dirtyEntryWeeks.clear();
+      dirtyDateWeeks.clear();
       state = createDefaultState();
       activeWeekId = state.weeks[2]?.id || state.weeks[0]?.id || null;
       viewMonthlySummary = false;
@@ -1872,8 +2546,10 @@
 
     function navigateToPage(page) {
       const requested = PAGE_TITLES[page] ? page : 'dashboard';
-      if (isViewOnly && (requested === 'rules' || requested === 'employees' || requested === 'access-links')) {
-        showToast('এই অপশনটি শুধুমাত্র Admin মোডের জন্য', 'info');
+      const isAdminOnlyPage = requested === 'rules' || requested === 'employees' || requested === 'access-links';
+      const isEmployeeOnlyPage = requested === 'profile';
+      if ((isViewOnly && isAdminOnlyPage) || (!isViewOnly && isEmployeeOnlyPage)) {
+        showToast(isEmployeeOnlyPage ? 'My Profile শুধুমাত্র Employee Panel-এ দেখা যাবে' : 'এই অপশনটি শুধুমাত্র Admin মোডের জন্য', 'info');
         renderAll();
         return;
       }
@@ -1896,6 +2572,8 @@
       const week = getActiveWeek();
       if (week) { activeWeekId = week.id; calYear = week.year; calMonth = week.month; }
       if (isViewOnly && (activePage === 'rules' || activePage === 'employees' || activePage === 'access-links')) {
+        activePage = 'dashboard';
+      } else if (!isViewOnly && activePage === 'profile') {
         activePage = 'dashboard';
       }
       renderRoleUI();
@@ -1921,6 +2599,7 @@
       else if (activePage === 'employees') renderEmployeesPage();
       else if (activePage === 'rules') renderRulesPage();
       else if (activePage === 'access-links') renderLinksPage();
+      else if (activePage === 'profile') renderProfilePage(week, summary);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1932,11 +2611,34 @@
       activePage = PAGE_TITLES[initialPage] ? initialPage : (isViewOnly ? 'submit-report' : 'dashboard');
       loadState();
       renderAll();
+
+      // Pause background sync while user is typing in any input/textarea/select
+      document.addEventListener('focusin', (e) => {
+        if (e.target && e.target.matches('input, textarea, select')) {
+          isUserEditingForm = true;
+        }
+      });
+      document.addEventListener('focusout', (e) => {
+        if (e.target && e.target.matches('input, textarea, select')) {
+          setTimeout(() => {
+            const active = document.activeElement;
+            isUserEditingForm = Boolean(active && active.matches && active.matches('input, textarea, select'));
+          }, 150);
+        }
+      });
+
       manualSyncCloud(false);
       setInterval(() => {
+        if (document.hidden || isUserEditingForm) return;
         if (activePage === 'rules' || activePage === 'announcements') return;
         manualSyncCloud(false);
-      }, 5000);
+      }, 2000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !isUserEditingForm) manualSyncCloud(false);
+      });
+      window.addEventListener('focus', () => {
+        if (!isUserEditingForm) manualSyncCloud(false);
+      });
     });
   </script>
 </body>
