@@ -194,7 +194,7 @@
               <span class="flex items-center gap-2.5"><i class="fa-solid fa-lock text-slate-400 w-4"></i><span>Role Status</span></span>
               <span id="sidebar-role-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">Admin</span>
             </div>
-            <button type="button" data-nav="profile" onclick="navigateToPage('profile'); toggleSidebar(false);" class="view-only-nav sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold cursor-pointer">
+            <button type="button" data-nav="profile" onclick="navigateToPage('profile'); toggleSidebar(false);" class="sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold cursor-pointer">
               <i class="fa-solid fa-user-circle text-amber-400 w-4"></i><span>My Profile</span>
             </button>
           </nav>
@@ -1139,6 +1139,9 @@
             ...(cloudPayload.employeeProfiles || {}),
             ...(state?.employeeProfiles || {})
           };
+          const mergedActiveProfile = (localIsNewer && state?.profile)
+            ? { ...(cloudPayload.profile || {}), ...(state.profile || {}) }
+            : { ...(state?.profile || {}), ...(cloudPayload.profile || {}) };
           const mergedAppliedIds = Array.from(new Set([
             ...(Array.isArray(state?.appliedReportIds) ? state.appliedReportIds : []),
             ...(Array.isArray(cloudPayload.appliedReportIds) ? cloudPayload.appliedReportIds : []),
@@ -1157,6 +1160,7 @@
             state.appliedReportIds = mergedAppliedIds;
             state.reports = mergedReports;
             state.employeeProfiles = mergedProfiles;
+            state.profile = mergedActiveProfile;
             state.weeks = mergedWeeks;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_err) {}
             pushCloud();
@@ -1167,6 +1171,7 @@
               rules: { ...base.rules, ...(cloudPayload.rules || {}) },
               notice: { ...base.notice, ...(cloudPayload.notice || {}) },
               employeeProfiles: mergedProfiles,
+              profile: mergedActiveProfile,
               weeks: mergedWeeks,
               reports: mergedReports,
               deletedReportIds: mergedDeleted,
@@ -1296,7 +1301,7 @@
 
     function renderRoleUI() {
       document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', isViewOnly));
-      document.querySelectorAll('.view-only-nav').forEach(el => el.classList.toggle('hidden', !isViewOnly));
+      document.querySelectorAll('.view-only-nav').forEach(el => el.classList.remove('hidden'));
       const roleIcon = document.getElementById('role-icon');
       const roleLabel = document.getElementById('role-label');
       const roleBadge = document.getElementById('role-lock-badge');
@@ -2388,18 +2393,23 @@
       const targetEmpId = read('prof-emp-link') || getActiveProfileEmployeeId();
       const existingEmpProf = getProfileForEmployee(targetEmpId);
       const updated = {
-        name: read('prof-name') || 'My Profile',
-        title: read('prof-title') || 'Golden Tech IT',
+        name: read('prof-name') || existingEmpProf.name || 'My Profile',
+        title: read('prof-title') || existingEmpProf.title || 'Golden Tech IT',
         phone: read('prof-phone'),
         email: read('prof-email'),
         location: read('prof-location') || 'Khagrachari, Bangladesh',
         bio: read('prof-bio'),
-        photo: existingEmpProf.photo || '',
+        photo: existingEmpProf.photo || state?.profile?.photo || '',
         linkedEmployeeId: targetEmpId
       };
       state.employeeProfiles = state.employeeProfiles || {};
       state.employeeProfiles[targetEmpId] = updated;
       state.profile = { ...updated };
+      if (targetEmpId) {
+        const emp = state.employees.find(e => e.id === targetEmpId);
+        if (emp && updated.name) emp.name = updated.name;
+      }
+      isUserEditingForm = false;
       persistState(true);
       renderAll();
       showToast('প্রোফাইল সেভ হয়েছে', 'success');
@@ -2547,9 +2557,8 @@
     function navigateToPage(page) {
       const requested = PAGE_TITLES[page] ? page : 'dashboard';
       const isAdminOnlyPage = requested === 'rules' || requested === 'employees' || requested === 'access-links';
-      const isEmployeeOnlyPage = requested === 'profile';
-      if ((isViewOnly && isAdminOnlyPage) || (!isViewOnly && isEmployeeOnlyPage)) {
-        showToast(isEmployeeOnlyPage ? 'My Profile শুধুমাত্র Employee Panel-এ দেখা যাবে' : 'এই অপশনটি শুধুমাত্র Admin মোডের জন্য', 'info');
+      if (isViewOnly && isAdminOnlyPage) {
+        showToast('এই অপশনটি শুধুমাত্র Admin মোডের জন্য', 'info');
         renderAll();
         return;
       }
@@ -2572,8 +2581,6 @@
       const week = getActiveWeek();
       if (week) { activeWeekId = week.id; calYear = week.year; calMonth = week.month; }
       if (isViewOnly && (activePage === 'rules' || activePage === 'employees' || activePage === 'access-links')) {
-        activePage = 'dashboard';
-      } else if (!isViewOnly && activePage === 'profile') {
         activePage = 'dashboard';
       }
       renderRoleUI();
